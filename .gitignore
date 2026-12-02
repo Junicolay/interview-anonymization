@@ -261,6 +261,9 @@ data/cache/
 /reports/speaker_verification/
 /reports/figures/
 
+# Private research notes
+/notes/
+
 # Personal notebook archives (kept locally, not pushed)
 /notebooks/archive/
 
