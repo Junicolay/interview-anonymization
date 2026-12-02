@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 import re
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 import pandas as pd
 
@@ -71,7 +71,7 @@ def transcribe_audio_with_timestamps(
     audio_path,
     model: Any,
     language="en",
-    progress_callback: Optional[Callable[[float], None]] = None,
+    progress_callback: Callable[[float], None] | None = None,
 ) -> ASRTranscription:
     """Transcribe audio and preserve Faster-Whisper's native segment times."""
     audio_path = Path(audio_path)
