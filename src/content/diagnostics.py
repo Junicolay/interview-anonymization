@@ -2,7 +2,7 @@
 Text diagnostics and document comparison utilities.
 """
 
-from typing import Optional
+from typing import Optional, Union
 
 import pandas as pd
 
@@ -26,7 +26,7 @@ def document_statistics(
     """
     words = count_words(text)
 
-    stats = {
+    stats: dict[str, Union[int, float]] = {
         "word_count": words,
         "character_count": count_characters(text),
     }
@@ -68,7 +68,7 @@ def compare_documents(
         ("Document length (characters)", "character_count"),
     ]
 
-    rows = []
+    rows: list[dict[str, object]] = []
 
     for label, key in metrics:
         original_value = original_stats[key]
@@ -132,10 +132,10 @@ def token_length_audit(
     tokenizers:
         Mapping of tokenizer labels to tokenizer objects.
     """
-    rows = []
+    rows: list[dict[str, object]] = []
 
     for text_name, text in texts.items():
-        row = {"Text": text_name}
+        row: dict[str, object] = {"Text": text_name}
 
         for tokenizer_name, tokenizer in tokenizers.items():
             token_ids = tokenizer(
