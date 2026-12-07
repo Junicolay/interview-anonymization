@@ -14,6 +14,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.paths import (  # noqa: E402
+    MONOTED_PROCESSED_DIR,
+    MONOTED_ROOT,
+)
 from src.datasets.base import Recording, Segment  # noqa: E402
 from src.datasets.monoted import MonoTEDAdapter  # noqa: E402
 from src.audio import (  # noqa: E402
@@ -152,13 +156,13 @@ def main() -> None:
     parser.add_argument(
         "--root",
         type=Path,
-        default=PROJECT_ROOT / "data/raw/MonoTED",
+        default=MONOTED_ROOT,
         help="MonoTED dataset directory (default: data/raw/MonoTED)",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=PROJECT_ROOT / "data/processed/monoted",
+        default=MONOTED_PROCESSED_DIR,
         help="Output directory (default: data/processed/monoted)",
     )
     parser.add_argument(

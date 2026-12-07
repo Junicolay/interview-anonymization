@@ -4,7 +4,7 @@ help:
 	@printf '%s\n' \
 		' setup-minimal   Install dependencies for the MonoTED preparation script' \
 		' setup           Install CPU, notebook, research, and development dependencies' \
-		' setup-gpu       Install the CUDA 12.1 PyTorch variant' \
+		' setup-gpu       Install CUDA 12.1, notebook, and research dependencies' \
 		' prepare-monoted Run the MonoTED preparation command (pass ARGS="...")' \
 		' notebooks       Start JupyterLab with research dependencies' \
 		' test            Run the project test suite' \
@@ -18,6 +18,7 @@ setup:
 
 setup-gpu:
 	uv sync --locked --extra gpu --extra notebooks --extra research --group dev
+	uv pip install --python .venv/bin/python "ipykernel>=6.29,<8" "jiwer>=3,<5" "pyarrow>=14,<25"
 
 prepare-monoted:
 	uv run --locked --no-dev prepare-monoted $(ARGS)
