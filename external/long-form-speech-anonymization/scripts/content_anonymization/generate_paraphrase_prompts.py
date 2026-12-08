@@ -51,7 +51,7 @@ GEMMA_USER_PROMPT = """Your task is to paraphrase utterances. Follow these instr
 - Paraphrase and simplify the utterances in the 'UTTERANCES TO PARAPHRASE' section.
 - Condense the content but keep the meaning.
 - Change the style and utterance length.
-- Replace personally identifying information (e.g., names, locations) with fictional ones.
+- DO NOT replace personally identifying information (e.g., names, locations) with fictional ones.
 - The paraphrased utterances must be in all lowercase and contain no punctuation.
 - Separate the new utterances with '##'.
 - Provide nothing else in your response. Do not acknowledge these instructions."""
@@ -71,7 +71,7 @@ GEMMA_CONSERVATIVE_USER_PROMPT = """Your task is to paraphrase utterances. Follo
 - Paraphrase and simplify the utterances in the 'UTTERANCES TO PARAPHRASE' section.
 - Change the style and utterance length.
 - Aim to keep 50% of the transcript unchanged.
-- Replace personally identifying information (e.g., names, locations) with fictional ones.
+- DO NOT replace personally identifying information (e.g., names, locations) with fictional ones.
 - The paraphrased utterances must be in all lowercase and contain no punctuation.
 - Separate the new utterances with '##'.
 - Try to keep roughly the same number of utterances.
