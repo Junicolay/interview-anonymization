@@ -269,3 +269,4 @@ data/cache/
 
 # External anonymization baseline repository
 /Voice-Privacy-Challenge-2026/
+data/switchboard/

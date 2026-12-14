@@ -1,0 +1,159 @@
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+from torch import nn
+
+from src.privacy.sluar import (
+    SLUARBundle,
+    ReconstructedSLUAR,
+    cached_embed_utterance_sets,
+    embed_utterance_sets,
+)
+
+
+class TinyTokenizer:
+    def __call__(
+        self,
+        texts,
+        *,
+        max_length,
+        padding,
+        truncation,
+        return_tensors,
+    ):
+        assert padding == "max_length"
+        assert truncation is True
+        assert return_tensors == "pt"
+        input_ids = torch.zeros((len(texts), max_length), dtype=torch.long)
+        attention_mask = torch.zeros_like(input_ids)
+        for row, text in enumerate(texts):
+            tokens = [int(token) for token in text.split()][:max_length]
+            input_ids[row, : len(tokens)] = torch.tensor(tokens)
+            attention_mask[row, : len(tokens)] = 1
+        return {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "token_type_ids": torch.zeros_like(input_ids),
+        }
+
+
+class TinyBackbone(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=2)
+        self.embedding = nn.Embedding(10, 2)
+        with torch.no_grad():
+            self.embedding.weight.copy_(
+                torch.tensor(
+                    [
+                        [0.0, 0.0],
+                        [1.0, 0.0],
+                        [0.0, 1.0],
+                        [1.0, 1.0],
+                        [-1.0, 0.0],
+                        [0.0, -1.0],
+                        [-1.0, -1.0],
+                        [0.5, 0.5],
+                        [0.5, -0.5],
+                        [-0.5, 0.5],
+                    ]
+                )
+            )
+
+    def forward(self, input_ids, attention_mask, return_dict):
+        assert return_dict is True
+        return SimpleNamespace(last_hidden_state=self.embedding(input_ids))
+
+
+def make_bundle():
+    torch.manual_seed(7)
+    model = ReconstructedSLUAR(
+        TinyBackbone(),
+        embedding_dim=4,
+        epsilon=1e-9,
+    )
+    with torch.no_grad():
+        model.linear.weight.fill_(0.25)
+        model.linear.bias.copy_(torch.tensor([0.1, -0.1, 0.2, -0.2]))
+    model.eval()
+    return SLUARBundle(
+        model=model,
+        tokenizer=TinyTokenizer(),
+        device=torch.device("cpu"),
+        model_id="test-model",
+        revision="test-revision",
+        embedding_dim=4,
+    )
+
+
+def test_mean_pooling_uses_attention_mask():
+    model = make_bundle().model
+    hidden = torch.tensor([[[1.0, 2.0], [9.0, 9.0]]])
+    mask = torch.tensor([[1, 0]])
+
+    pooled = model.mean_pooling(hidden, mask)
+
+    assert torch.equal(pooled, torch.tensor([[1.0, 2.0]]))
+
+
+def test_embedding_sets_are_batched_normalized_and_deterministic():
+    bundle = make_bundle()
+    episodes = [
+        ["1 2", "3"],
+        ["4", "5 6"],
+        ["7 8 9", "2"],
+    ]
+
+    first = embed_utterance_sets(
+        bundle,
+        episodes,
+        max_length=4,
+        episode_batch_size=2,
+    )
+    second = embed_utterance_sets(
+        bundle,
+        episodes,
+        max_length=4,
+        episode_batch_size=2,
+    )
+
+    assert first.shape == (3, 4)
+    assert np.isfinite(first).all()
+    assert np.allclose(np.linalg.norm(first, axis=1), 1.0)
+    assert np.array_equal(first, second)
+
+
+def test_embedding_sets_reject_different_episode_lengths():
+    with pytest.raises(ValueError, match="same utterance count"):
+        embed_utterance_sets(
+            make_bundle(),
+            [["1"], ["2", "3"]],
+            max_length=4,
+        )
+
+
+def test_cached_embeddings_are_content_addressed(tmp_path):
+    bundle = make_bundle()
+    episodes = [["1 2", "3"], ["4 5", "6"]]
+    first, first_path = cached_embed_utterance_sets(
+        bundle,
+        episodes,
+        tmp_path,
+        cache_prefix="pilot_n2_r0",
+        max_length=4,
+        episode_batch_size=1,
+    )
+    second, second_path = cached_embed_utterance_sets(
+        bundle,
+        episodes,
+        tmp_path,
+        cache_prefix="pilot_n2_r0",
+        max_length=4,
+        episode_batch_size=1,
+    )
+
+    assert first_path == second_path
+    assert np.array_equal(first, second)
+    assert first_path.is_file()
