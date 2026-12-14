@@ -50,6 +50,7 @@ def run_model(
     temperature: float,
     top_p: float,
     base_url: str,
+    *, on_response=None,
 ) -> list[dict[str, Any]]:
 
     outputs = []
@@ -116,6 +117,9 @@ def run_model(
                         },
                     }
                 )
+
+            if on_response is not None:
+                on_response(outputs[-1])
 
     return outputs
 

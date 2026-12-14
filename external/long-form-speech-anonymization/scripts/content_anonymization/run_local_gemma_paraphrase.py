@@ -57,10 +57,12 @@ def run_model(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
+    *, on_response=None, revision=None,
 ) -> list[dict[str, Any]]:
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
     model = AutoModelForCausalLM.from_pretrained(
         model_id,
+        revision=revision,
         torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
         device_map="auto",
     )
@@ -88,12 +90,18 @@ def run_model(
                 )
             new_tokens = generated[0][model_inputs["input_ids"].shape[1] :]
             content = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+            eos = model.generation_config.eos_token_id
+            stops = eos if isinstance(eos, (list, tuple)) else [eos]
+            capped = len(new_tokens) >= max_new_tokens and int(new_tokens[-1]) not in stops
             outputs.append(
                 {
                     "custom_id": custom_id,
                     "response": {
                         "status_code": 200,
-                        "body": {"choices": [{"message": {"content": content}}]},
+                        "body": {"model": model_id, "revision": revision, "choices": [{
+                            "message": {"content": content},
+                            "finish_reason": "length" if capped else "stop",
+                        }]},
                     },
                 }
             )
@@ -107,6 +115,9 @@ def run_model(
                     },
                 }
             )
+        if on_response is not None:
+            on_response(outputs[-1])
+
     return outputs
 
 
