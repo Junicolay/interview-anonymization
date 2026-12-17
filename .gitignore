@@ -256,6 +256,13 @@ data/cache/
 # Local Python environments
 .venv/
 .env.*
+/requirements-mac.txt
+
+# Local MLflow tracking data
+/mlflow.db
+/mlflow.db-*
+/mlruns/
+/mlartifacts/
 
 # Local speaker verification artifacts
 /reports/speaker_verification/
