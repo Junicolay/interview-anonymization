@@ -1,4 +1,24 @@
-# Switchboard protocol v2
+# Switchboard hard trial protocols
+
+## Experimental strategy
+
+All three protocols use the same seed-42 speaker assignments under `data/results/switchboard/`. Notebook 16 section 16 reports counts and actual exposure at 5, 15, 25, 45, 75 and full by split. Counts below cover eligible speakers and episodes. Shared calls count distinct conversations represented in multiple partitions.
+
+| Protocol | Speakers | Calls | Shared calls | Episodes | Candidate + / − | Selected | Test pairs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A · Aggazzotti-aligned | 440 | 1,155 | 717 | 2,310 | 9,969 / 19,311 | 19,938 | 4,624 |
+| B · Strict v2 | 302 | 438 | 0 | 876 | 1,627 / 4,201 | 3,254 | 280 |
+| C · Strict long | 218 | 314 | 0 | 504 | 590 / 1,345 | 1,135 | 157 |
+
+- **Initial frozen baseline** uses A, `protocol_aggazzotti/`. This is the existing `paper` control. Each speaker contributes their own side to exactly one partition. The original splitter draws 110 test speakers, then 110 development speakers from the remainder, leaving 220 for train. The `strict_status` field records what B would exclude. All A rows are usable.
+- **Future SFT and GRPO** use B, `protocol_v2/`. Fit on strict train, tune on strict development and reserve strict test for final comparisons. Run all methods, including frozen Aggazzotti baselines, on the same strict test pairs.
+- **Controlled length comparisons** use C, `protocol_v2_long/`, with identical selected pairs at all scales. Compare every method on the same long test subset.
+
+No speakers overlap across partitions. In A, 717 calls (62.1%) cross partitions. Shared dialogue creates statistical dependence and can contaminate training or calibration through the other caller. Overlap alone does not establish training leakage for a fixed pretrained model evaluated without test-dependent calibration, prompt tuning or model selection. Keep baseline test outcomes out of future development decisions. A and B reuse some test material. Differences across cohorts cannot establish model improvement.
+
+A is a methodological reproduction on Switchboard. It uses the released hard matchers with seeded negative undersampling up to the positive count in each partition. This is a local choice for approximate balance. The original matcher keeps shorter prefixes. The Fisher corpus, utterance boundaries, sampling parameters and published numerical results are not replicated.
+
+## Reference methods
 
 Notebook 16 targets the **hard** condition of the [2025 anonymization paper, §5.1 and Fig. 1](https://arxiv.org/pdf/2510.12780). The [2024 attribution paper, §3 and Table 1](https://aclanthology.org/2024.tacl-1.49.pdf) reports Fisher test counts of 956 positive / 957 negative for base, 959 / 985 for hard and 959 / 558 for harder. The 2025 paper reports the same hard counts and explicitly describes negative undersampling. Neither these counts nor the public defaults establish the exact historical seed, input ordering or sampler settings.
 
@@ -11,7 +31,7 @@ Notebook 16 targets the **hard** condition of the [2025 anonymization paper, §5
 
 D means required dataset adaptation, T required extension for future training, U unnecessary deviation removed, Q unresolved methodological question. Rows marked aligned follow the chosen reference.
 
-| Component | Aggazzotti | Current implementation (v1) | Revised implementation (v2) | Justification |
+| Component | Aggazzotti | Current implementation (v1) | Strict implementation (v2) | Justification |
 |---|---|---|---|---|
 | Speaker split | Paper 50/25/25. Released seed 1, test .25 then validation .25 of remainder | Two NumPy draws, 60/20/20, seed 42 | Upstream draw over sorted caller IDs, test .25 then validation 1/3 of remainder | U. Match reported proportions before filtering. Keep seed 42 for local reproducibility |
 | Isolation | Speaker split can separate sides of one call | Optimize then discard crossings | Discard every crossing including unscored partners | T. Future training must never see the other side of an evaluation dialogue |
@@ -47,9 +67,9 @@ Replaying archived v1 assignments reproduced the optimized mapping. After eligib
 | Random with whole calls | 302 | 438 | 1,627 | 4,201 | 3,254 |
 | Optimized with whole calls | 440 | 843 | 4,834 | 11,497 | 9,668 |
 
-In train/development/test order, optimization improves topic total variation from the full side pool from .149/.327/.350 to .122/.209/.181. Median calls per speaker move from 3/2/2 to 3/3/2.5. However median segments move from 78/88.5/100.5 to 69/107/108 and words from 535/645/598 to 464.5/725/709. The optimizer introduces a substantial length shift. Use random filtering despite residual topic imbalance and smaller splits. These are descriptive checks for one draw, with no guarantee of equivalent distributions.
+In train/development/test order, optimization improves topic total variation from the full side pool from .149/.327/.350 to .122/.209/.181. Median calls per speaker move from 3/2/2 to 3/3/2.5. However median segments move from 78/88.5/100.5 to 69/107/108 and words from 535/645/598 to 464.5/725/709. The optimizer introduces a substantial length shift. For B, use random filtering despite residual topic imbalance and smaller splits. These are descriptive checks for one draw, with no guarantee of equivalent distributions.
 
-## Reading the manifests
+## Reading the strict v2 manifests
 
 Run notebook 16 top to bottom with the cached ConvoKit corpus. It verifies both original sides of every selected pair against the released matcher at all six scales. Under `data/results/switchboard/protocol_v2/`, config.json records pins, input and output hashes. Existing differing outputs block replacement. Keep v1 separate.
 
@@ -60,12 +80,12 @@ Run notebook 16 top to bottom with the cached ConvoKit corpus. It verifies both 
 | Test | 59 / 67 | 57 / 67 | 140 | 140 | 39 |
 | Total | 302 / 438 | 289 / 435 | 1,627 | 1,627 | 178 |
 
-Use trials.csv for the primary protocol. candidates.csv contains 5,828 pairs before sampling. V1 had 2,279 positives and 5,144 negatives, including 6,924 train pairs. Retaining all candidates would overweight negatives and frequent topics. Sampling still leaves one training speaker in 195 trials and one topic in 239. Pairs share source material and cannot be treated as independent observations. Same-call negatives share dialogue context and comprise 39/140 test negatives. At 75 segments, 2,030 pairs have a short side. V1 and v2 differ in cohort, assignment, orientation and sampling, so their results would not isolate a model effect.
+Use trials.csv for the strict protocol. candidates.csv contains 5,828 pairs before sampling. V1 had 2,279 positives and 5,144 negatives, including 6,924 train pairs. Retaining all candidates would overweight negatives and frequent topics. Sampling still leaves one training speaker in 195 trials and one topic in 239. Pairs share source material and cannot be treated as independent observations. Same-call negatives share dialogue context and comprise 39/140 test negatives. At 75 segments, 2,030 pairs have a short side. V1 and v2 differ in cohort, assignment, orientation and sampling, so their results would not isolate a model effect.
 
 ## Interpreting the long-scale comparison
 
 At 75 utterances, 2,030 of 3,254 reference trials have a short side, including 766 with two short sides. In test alone, 106 of 280 fall short. Of the 174 test pairs reaching 75 on both sides, 157 also meet the word floor (81 positive and 76 negative).
 
-Use v2 as the reference. For a controlled comparison of source budgets, keep the same 1,135 long-scale pairs across all six conditions. This retains 34.9% of reference trials and favors longer conversations. The median full transcript per trial side rises from 80 to 113 utterances. Differences between cohorts can reflect selection. The source threshold guarantees neither a minimum length for future generated text nor identical word counts across speakers.
+Use v2 as the strict reference. For a controlled comparison of source budgets, keep the same 1,135 long-scale pairs across all six conditions. This retains 34.9% of reference trials and favors longer conversations. The median full transcript per trial side rises from 80 to 113 utterances. Differences between cohorts can reflect selection. The source threshold guarantees neither a minimum length for future generated text nor identical word counts across speakers.
 
 Notebook 16 sections 11–14 derive `protocol_v2_long/` from verified `protocol_v2/` manifests. Require 75 spoken source segments and at least 300 words within that prefix independently on both sides. Filter existing pairs without redrawing negatives or changing assignments. The subset retains 504 episodes from 218 speakers, including 130 eligible for positives. Of these, 204 speakers appear in the retained trials. See coverage.csv and exposure.csv for both cohorts by split. The subset config pins the reference config hash.
