@@ -157,3 +157,48 @@ def test_cached_embeddings_are_content_addressed(tmp_path):
     assert first_path == second_path
     assert np.array_equal(first, second)
     assert first_path.is_file()
+
+
+def test_single_episode_matches_upstream_with_cpu_tensors():
+    """Exercise the real CUDA-only helper with a device-neutral tokenizer stub."""
+    import sys
+    from dataclasses import replace
+
+    if sys.version_info < (3, 10):
+        pytest.skip("Unmodified upstream embedder uses Python 3.10 union annotations")
+
+    class Tokens(dict):
+        def to(self, device):
+            assert device == "cuda"
+            return self
+
+    bundle = make_bundle()
+    episode = [["1 2", "3 4 5"]]
+    cpu = embed_utterance_sets(bundle, episode, max_length=6)
+    upstream = replace(
+        bundle,
+        device=torch.device("cuda"),
+        tokenizer=lambda *args, **kwargs: Tokens(bundle.tokenizer(*args, **kwargs)),
+    )
+    np.testing.assert_array_equal(embed_utterance_sets(upstream, episode, max_length=6), cpu)
+
+
+def test_pre_cleanup_embedding_is_read_without_inference(tmp_path, monkeypatch):
+    from src.privacy import sluar
+
+    # Computed with the full sluar.py hash from commit 3f3e23c.
+    key = "b7f3c3eb2f7cf10078810af15376e93fe551396d11cf340e35433dfe2c1bd03a"
+    path = tmp_path / f"episode-{key[:20]}.npz"
+    vector = np.array([[1, 0, 0, 0]], dtype=np.float32)
+    np.savez_compressed(path, embeddings=vector, fingerprint=key)
+
+    def miss(*args, **kwargs):
+        raise LookupError("cache miss")
+
+    monkeypatch.setattr(sluar, "embed_utterance_sets", miss)
+    options = dict(cache_dir=tmp_path, cache_prefix="episode", max_length=4)
+    found, source = cached_embed_utterance_sets(make_bundle(), [["1 2", "3"]], **options)
+    assert source == path
+    np.testing.assert_array_equal(found, vector)
+    with pytest.raises(LookupError):
+        cached_embed_utterance_sets(make_bundle(), [["3", "1 2"]], **options)

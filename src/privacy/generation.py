@@ -11,23 +11,27 @@ from pathlib import Path
 import requests
 from tqdm.auto import tqdm
 
+from src.content.anonymization_io import load_jsonl
 from src.paths import PROJECT_ROOT
+from src.privacy import gemma, llamacpp
 from src.privacy.anonymization import (
     build_test_only_prompts,
-    read_jsonl,
     reconstruct_test_only_outputs,
     speaker_response_cache_path,
     stable_fingerprint,
     validate_cached_responses,
     write_jsonl,
 )
-from src.privacy.reference import SCRIPTS, script
+
 
 GEMMA3 = "google/gemma-3-4b-it"
 GEMMA4 = "google/gemma-4-31B-it-qat-q4_0-gguf"
+# Only the historical model revision uses the original unversioned key.
+_LEGACY_GEMMA3_REVISION = "093f9f388b31de276ce2de164bdc2081324b9767"
+GEMMA3_REVISION = _LEGACY_GEMMA3_REVISION
 RUNNERS = {
-    "gemma3_4b": ("local_hf", "run_local_gemma_paraphrase.py"),
-    "gemma4_31b": ("llama_cpp", "run_llamacpp_paraphrase.py"),
+    "gemma3_4b": ("local_hf", gemma),
+    "gemma4_31b": ("llama_cpp", llamacpp),
 }
 
 
@@ -60,18 +64,17 @@ def response_path(cache, key, model, speaker, prompts):
             "prompts": prompts,
         }
     )
+    if model == GEMMA3 and GEMMA3_REVISION != _LEGACY_GEMMA3_REVISION:
+        fingerprint = stable_fingerprint({"request": fingerprint, "revision": GEMMA3_REVISION})
     return speaker_response_cache_path(Path(cache) / "responses", key, speaker, fingerprint)
 
 
 MODELS = {"gemma3_4b": GEMMA3, "gemma4_31b": GEMMA4}
-GEMMA3_REVISION = "093f9f388b31de276ce2de164bdc2081324b9767"
 
 
 def prepare(partitions, model):
     inputs = [prompt_partition(p) for p in partitions]
-    prompts, sources = build_test_only_prompts(
-        inputs, SCRIPTS / "generate_paraphrase_prompts.py", model_name=model
-    )
+    prompts, sources = build_test_only_prompts(inputs, model_name=model)
     return inputs, prompts, sources
 
 
@@ -96,8 +99,8 @@ def run_worker(work):
     job = json.loads((work / "job.json").read_text())
     key = job["key"]
     model = MODELS[key]
-    runner = script(Path(RUNNERS[key][1]).stem)
-    prompts = read_jsonl(work / "requests.jsonl")
+    runner = RUNNERS[key][1]
+    prompts = load_jsonl(work / "requests.jsonl")
     kwargs = {}
     if key == "gemma4_31b":
         url = job["url"].rstrip("/")
@@ -244,7 +247,7 @@ def anonymize(partitions, cache, key, model, *, generate=False, base_url="http:/
 
 def read_or_empty(path):
     try:
-        return read_jsonl(path)
+        return load_jsonl(path)
     except ValueError:
         return []
 

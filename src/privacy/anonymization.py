@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
 from dataclasses import dataclass
@@ -12,9 +11,11 @@ from typing import Any, Mapping, Sequence
 
 from src.content.anonymization_io import (
     extract_response_content,
+    load_jsonl,
     validate_response_rows,
 )
-from src.privacy.reference import conversion
+from src.privacy.legacy_prompts import prompt_builder
+from src.privacy.reference import conversion, script
 from src.privacy.speaker_verification import SpeakerPartition
 
 
@@ -29,15 +30,53 @@ class PromptSourceBlock:
     source_segment_ids: tuple[str, ...]
 
 
+def conservative_prompts(
+    utterance_data, model_name, *, preserve_pii, segment_size_utts=16, context_prev_utts=8
+):
+    """Use upstream segmentation with an explicit choice of the PII instruction."""
+    builder = prompt_builder if preserve_pii else script("generate_paraphrase_prompts")
+    mode, segment_by, _, token_budget, _ = builder.recipe_defaults("gemma-conservative")
+    prompt_rows = builder.generate_rows(
+        utterances=utterance_data,
+        model=model_name,
+        endpoint_url="/v1/chat/completions",
+        system_prompt=builder.GEMMA_CONSERVATIVE_SYSTEM_PROMPT,
+        separator="##",
+        skip_empty=True,
+        mode=mode,
+        segment_by=segment_by,
+        segment_size_utts=segment_size_utts,
+        segment_size_tokens=token_budget,
+        context_prev_utts=context_prev_utts,
+    )
+    builder.assert_unique_custom_ids(prompt_rows)
+    return prompt_rows
+
+
+def ensure_prompt_file(dataset, path, model_name, *, preserve_pii):
+    """Prevent a fixed-name notebook cache from being relabelled by a new request."""
+    builder = script("generate_paraphrase_prompts")
+    expected = conservative_prompts(
+        builder.load_json(dataset), model_name, preserve_pii=preserve_pii
+    )
+    if path.exists():
+        if load_jsonl(path) != expected:
+            raise ValueError(f"Different prompts at {path}. Use a separate experiment directory.")
+    else:
+        prefix = path.stem.removesuffix("_prompts")
+        if any(path.parent.glob(f"{prefix}*responses.jsonl")):
+            raise ValueError(f"Cached responses have no matching prompt file at {path}.")
+        builder.write_jsonl(str(path), expected)
+
+
 def build_test_only_prompts(
     partitions: Sequence[SpeakerPartition],
-    prompt_script: str | Path,
     *,
     model_name: str,
     segment_size_utts: int = 16,
     context_prev_utts: int = 8,
 ) -> tuple[list[dict[str, Any]], dict[str, PromptSourceBlock]]:
-    """Use Aggazzotti's conservative 16-utterance recipe on test text only.
+    """Use the historical MonoTED preserve-PII recipe on test text only.
 
     Each request covers one block of source utterances. Its custom ID maps the
     response back to that block without assuming output utterance alignment.
@@ -48,18 +87,6 @@ def build_test_only_prompts(
         raise ValueError("segment_size_utts must be positive.")
     if context_prev_utts < 0:
         raise ValueError("context_prev_utts cannot be negative.")
-    script_path = Path(prompt_script)
-    if not script_path.is_file():
-        raise FileNotFoundError(f"Aggazzotti prompt builder not found: {script_path}")
-
-    spec = importlib.util.spec_from_file_location(
-        "aggazzotti_generate_paraphrase_prompts",
-        script_path,
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Could not load prompt builder: {script_path}")
-    prompt_builder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(prompt_builder)
 
     utterance_data: dict[str, Any] = {}
     source_by_custom_id: dict[str, PromptSourceBlock] = {}
@@ -106,22 +133,14 @@ def build_test_only_prompts(
                 source_segment_ids=tuple(partition.test_ids[start_index:end_index]),
             )
 
-    prompt_rows = prompt_builder.generate_rows(
-        utterances=utterance_data,
-        model=model_name,
-        endpoint_url="/v1/chat/completions",
-        system_prompt=prompt_builder.GEMMA_CONSERVATIVE_SYSTEM_PROMPT,
-        separator="##",
-        skip_empty=True,
-        mode="segment",
-        segment_by="utterances",
+    prompt_rows = conservative_prompts(
+        utterance_data,
+        model_name,
+        preserve_pii=True,
         segment_size_utts=segment_size_utts,
-        segment_size_tokens=300,
         context_prev_utts=context_prev_utts,
     )
     prompt_ids = [str(row.get("custom_id", "")) for row in prompt_rows]
-    if len(prompt_ids) != len(set(prompt_ids)):
-        raise ValueError("Aggazzotti prompt builder generated duplicate custom IDs.")
     if set(prompt_ids) != set(source_by_custom_id):
         raise ValueError("Prompt IDs do not cover the expected test utterances.")
 
@@ -150,7 +169,7 @@ def build_test_only_prompts(
             )
         except IndexError as exc:
             raise ValueError(f"Malformed conservative prompt for {custom_id}.") from exc
-        target_texts = tuple(part.strip() for part in target_text.split("##") if part.strip())
+        target_texts = tuple(conversion.split_paraphrase_content(target_text, "##"))
         expected_texts = tuple(
             partition.test_texts[
                 source_block.source_test_start_index : source_block.source_test_end_index
@@ -270,28 +289,6 @@ def speaker_response_cache_path(
     if any(not re.fullmatch(r"[A-Za-z0-9_-]+", part) for part in safe_parts):
         raise ValueError("Cache path components contain unsupported characters.")
     return Path(cache_root) / model_key / speaker_key / f"{fingerprint}.jsonl"
-
-
-def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
-    """Read non-empty JSONL rows with line-numbered parse errors."""
-    path = Path(path)
-    if not path.is_file():
-        raise FileNotFoundError(f"JSONL file not found: {path}")
-    rows: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8") as input_file:
-        for line_number, line in enumerate(input_file, start=1):
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"Invalid JSON on line {line_number} of {path}.") from exc
-            if not isinstance(row, dict):
-                raise ValueError(f"Expected an object on line {line_number} of {path}.")
-            rows.append(row)
-    if not rows:
-        raise ValueError(f"No records found in {path}.")
-    return rows
 
 
 def write_jsonl(path: str | Path, rows: Sequence[Mapping[str, Any]]) -> Path:

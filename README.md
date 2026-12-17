@@ -94,16 +94,27 @@ workflows may need those additional dependencies and licensed datasets.
 
 ## Repository map
 
-- `src/`: reusable ASR, audio, dataset, and content-evaluation utilities.
+- `src/`: our ASR, audio, dataset and content metrics, plus the MonoTED
+  protocol and model adapters in `src/privacy/`.
 - `scripts/prepare_monoted.py`: MonoTED transcription and timestamped audio
   extraction command.
 - `notebooks/`: research experiments, including speaker-verification and
   content-preservation analyses.
-- `external/long-form-speech-anonymization/`: separately maintained research
-  code used by selected experiments.
+- `external/long-form-speech-anonymization/`: unmodified Aggazzotti et al.
+  snapshot at [`eec1577`](https://github.com/caggazzotti/long-form-speech-anonymization/tree/eec1577790a22022b5cbebce55f0b4e45157ba5d).
+- `tests/`: offline checks of local methods and their interfaces to upstream.
 - `data/README.md`: required datasets, expected layout, and local output paths.
 
+The root MIT license covers local contributions. The pinned upstream snapshot
+contains no explicit software license. See the [license review](AGGAZZOTTI_AUDIT.md#license-and-attribution)
+before redistributing the external code or adaptations.
+
 ## Data and reproducibility
+
+Read the [implementation audit](AGGAZZOTTI_AUDIT.md) before comparing runs.
+Notebooks 12 and 14 explicitly instruct Gemma to retain personal details.
+Their outputs may identify speakers. Notebooks 10 and 11 use the upstream
+replacement instruction for new prompts.
 
 Raw speech datasets, model weights, caches, and generated audio should remain
 local. Verify redistribution terms before publishing or sharing experiment

@@ -24,12 +24,16 @@ def load_jsonl(path: Union[str, Path]) -> list[dict[str, Any]]:
                 continue
 
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
 
             except json.JSONDecodeError as exc:
                 raise ValueError(
                     f"Invalid JSON on line {line_number} of {path}."
                 ) from exc
+
+            if not isinstance(row, dict):
+                raise ValueError(f"Expected an object on line {line_number} of {path}.")
+            rows.append(row)
 
     if not rows:
         raise ValueError(f"No records found in {path}.")
@@ -115,7 +119,10 @@ def reconstruct_utterances(
     separator: str = "##",
 ) -> list[str]:
     """
-    Reconstruct anonymized utterances from generated segments.
+    Split raw content for the content-preservation notebooks.
+
+    Keep punctuation, case and labels. Unlike the trial converter, drop
+    separator-only blocks instead of adding positions for empty responses.
     """
     if not separator:
         raise ValueError("separator cannot be empty.")

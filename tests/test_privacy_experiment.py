@@ -41,6 +41,10 @@ def test_both_sides_and_external_metrics(tmp_path, monkeypatch):
     rows = experiment.evaluate_condition(
         bundle, speakers, tmp_path, condition="anon", test_by_speaker=tests
     )
+    with pytest.raises(ValueError, match="Incompatible"):
+        experiment.evaluate_condition(
+            bundle, speakers, tmp_path, condition="anon", test_by_speaker=tests, model_id="other"
+        )
     with np.load(tmp_path / "anon" / "15.npz") as data:
         assert data["test_counts"].tolist() == [3, 15]
         trials = [
@@ -102,10 +106,13 @@ def test_notebook_syntax_and_generation_defaults():
     import json
     from src import paths
 
-    notebook = paths.PROJECT_ROOT / "notebooks/14_text_based_speaker_verification.ipynb"
+    notebook = paths.PROJECT_ROOT / "notebooks/14_text_based_speaker_verification_recovered.ipynb"
+    defaults = []
     for cell in json.loads(notebook.read_text())["cells"]:
         if cell["cell_type"] == "code":
             source = "".join(cell["source"])
             compile(source, cell["id"], "exec")
-            if cell["id"] == "setup":
-                assert "GENERATE = ()" in source and "EVALUATE = False" in source
+            defaults.extend(
+                line for line in source.splitlines() if line.startswith("RUN_LLM_GENERATION =")
+            )
+    assert defaults == ["RUN_LLM_GENERATION = False"]

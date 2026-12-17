@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -13,12 +14,20 @@ import numpy as np
 import torch
 from torch import nn
 
+from src.privacy.reference import script
+
 
 SLUAR_MODEL_ID = "c-aggazzotti/sluar_75000"
 SLUAR_MODEL_REVISION = "ffb2bd9e8036bf849c35847cbc1c8d3f6c983466"
 TOKENIZER_ID = SLUAR_MODEL_ID
 TOKENIZER_REVISION = SLUAR_MODEL_REVISION
 BACKBONE_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+
+
+# Cache format v1 used the pre-cleanup sluar.py SHA-256 as its version.
+# Keep this identity for equivalent tensor handling. Bump on semantic changes
+# to the forward pass, pooling, tokenization or vector normalization.
+EMBEDDING_VERSION = "838533ee7799f6196f1bf68af98e95679c586f42080ad191539fdcd79c49d5b8"
 
 
 class ReconstructedSLUAR(nn.Module):
@@ -221,6 +230,15 @@ def embed_utterance_sets(
     with torch.inference_mode():
         for start in range(0, len(episodes), episode_batch_size):
             batch = episodes[start : start + episode_batch_size]
+            # The original helper is single-episode, hardcodes .to("cuda")
+            # and has annotations that cannot be imported on Python 3.9.
+            if len(batch) == 1 and str(bundle.device) == "cuda" and sys.version_info >= (3, 10):
+                result_batches.append(
+                    script("embed_trials_sluar").embed_utterances(
+                        list(batch[0]), bundle.model, bundle.tokenizer, max_length
+                    )
+                )
+                continue
             flat_texts = [text for episode in batch for text in episode]
             tokenized = bundle.tokenizer(
                 flat_texts,
@@ -283,7 +301,7 @@ def cached_embed_utterance_sets(
         "max_length": max_length,
         "tokenizer": [TOKENIZER_ID, TOKENIZER_REVISION],
         "backbone_revision": BACKBONE_REVISION,
-        "implementation": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "implementation": EMBEDDING_VERSION,
         "episodes": episodes,
     }
     fingerprint = hashlib.sha256(

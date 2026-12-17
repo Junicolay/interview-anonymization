@@ -67,17 +67,25 @@ def evaluate_condition(
         )
         return vectors[0]
 
-    if verify:
-        saved = json.loads((dest / "results.json").read_text())
-        if (
-            saved["recordings"] != dict(zip(keys, [p.recording_id for p in partitions]))
-            or saved["sluar"] != [bundle.model_id, bundle.revision]
-            or saved["tokenizer"] != [TOKENIZER_ID, TOKENIZER_REVISION]
-            or saved["backbone_revision"] != BACKBONE_REVISION
-            or saved["condition"] != condition
-            or saved["generation_model"] != model_id
-        ):
-            raise ValueError(f"Incompatible {condition} metadata")
+    metadata = {
+        "condition": condition,
+        "generation_model": model_id,
+        "protocol": "MonoTED within-recording, all ordered pairs, prefixes on both sides",
+        "recordings": {p.speaker_key: p.recording_id for p in partitions},
+        "sluar": [bundle.model_id, bundle.revision],
+        "forward": "reconstructed, numerical equivalence unverified",
+        "tokenizer": [TOKENIZER_ID, TOKENIZER_REVISION],
+        "backbone_revision": BACKBONE_REVISION,
+        "test_sha256": stable_fingerprint(test_by_speaker),
+    }
+    enrollment_hash = stable_fingerprint({p.speaker_key: p.enrollment_texts for p in partitions})
+    result_path = dest / "results.json"
+    if verify or result_path.exists():
+        saved = json.loads(result_path.read_text())
+        if saved.get("enrollment_sha256", enrollment_hash) != enrollment_hash:
+            raise ValueError("Enrollment changed. Use a separate output directory.")
+        if any(saved.get(field) != value for field, value in metadata.items()):
+            raise ValueError(f"Incompatible {condition} metadata. Use a separate output directory.")
     counts = []
     for scale in tqdm(SCALES, desc=condition):
         enrollment = [prefix(p.enrollment_texts, scale) for p in partitions]
@@ -131,21 +139,7 @@ def evaluate_condition(
         if rows != saved["metrics"]:
             raise ValueError("Metrics disagree with saved results")
         return rows, counts
-    save_json(
-        {
-            "condition": condition,
-            "generation_model": model_id,
-            "protocol": "MonoTED within-recording, all ordered pairs, prefixes on both sides",
-            "recordings": {p.speaker_key: p.recording_id for p in partitions},
-            "sluar": [bundle.model_id, bundle.revision],
-            "forward": "reconstructed, numerical equivalence unverified",
-            "tokenizer": [TOKENIZER_ID, TOKENIZER_REVISION],
-            "backbone_revision": BACKBONE_REVISION,
-            "metrics": rows,
-            "test_sha256": stable_fingerprint(test_by_speaker),
-        },
-        dest / "results.json",
-    )
+    save_json({**metadata, "enrollment_sha256": enrollment_hash, "metrics": rows}, result_path)
     return rows
 
 
@@ -160,10 +154,6 @@ def verify_condition(partitions, root, condition="Original", texts=None, model=N
     bundle = SimpleNamespace(
         model_id=SLUAR_MODEL_ID, revision=SLUAR_MODEL_REVISION, embedding_dim=512, model=CacheOnly()
     )
-    if texts is not None:
-        saved = json.loads((root / condition / "results.json").read_text())
-        if saved.get("test_sha256") != stable_fingerprint(texts):
-            raise ValueError(f"{condition} source changed. Re-evaluate the condition.")
     return evaluate_condition(
         bundle,
         partitions,

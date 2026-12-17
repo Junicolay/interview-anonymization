@@ -11,7 +11,7 @@ from matplotlib.lines import Line2D
 
 from src.content.anonymization_io import save_json
 from src.privacy.generation import GEMMA3_REVISION, MODELS
-from src.privacy.reference import SCALES, SCRIPTS
+from src.privacy.reference import SCALES, SCRIPTS, UPSTREAM_REVISION
 
 NAMES = {"Original": "Original", "gemma3_4b": "Gemma 3 4B", "gemma4_31b": "Gemma 4 31B"}
 STYLE = {
@@ -72,7 +72,10 @@ def export(root, verified, protocol):
             max_new_tokens=512,
             segment=16,
             context=8,
+            upstream_revision=UPSTREAM_REVISION,
             recipe="gemma-conservative",
+            pii_instruction="monoted-preserve-pii",
+            sluar_forward="local-reconstruction",
             separator="##",
             enrollment=75,
             gap=16,

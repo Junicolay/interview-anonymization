@@ -1,4 +1,3 @@
-
 """
 Run paraphrasing through a local llama.cpp server.
 Input and output formats match the original Gemma pipeline.
@@ -7,40 +6,14 @@ Input and output formats match the original Gemma pipeline.
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import time
 from typing import Any
 
 import requests
 from tqdm import tqdm
 
-
-def read_jsonl(path: str) -> list[dict[str, Any]]:
-    with open(path, "r", encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
-
-def write_jsonl(path: str, rows: list[dict[str, Any]]) -> None:
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-
-    with open(path, "w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-
-def extract_messages(prompt_row: dict[str, Any]) -> list[dict[str, str]]:
-    messages = prompt_row.get("body", {}).get("messages", [])
-
-    return [
-        {
-            "role": str(m.get("role", "user")),
-            "content": str(m.get("content", "")),
-        }
-        for m in messages
-    ]
+from src.content.anonymization_io import load_jsonl
+from src.privacy.reference import script
 
 
 def run_model(
@@ -50,36 +23,36 @@ def run_model(
     temperature: float,
     top_p: float,
     base_url: str,
-    *, on_response=None,
+    *,
+    on_response=None,
 ) -> list[dict[str, Any]]:
 
     outputs = []
 
     with requests.Session() as session:
-
         # Check that the inference server is available
         health = session.get(f"{base_url}/health", timeout=10)
         health.raise_for_status()
 
         for row in tqdm(prompts, desc="Paraphrasing"):
-
             custom_id = row.get("custom_id", "")
-            messages = extract_messages(row)
+            # Upstream make_batch_row already emits role/content messages.
+            messages = row["body"]["messages"]
             start = time.perf_counter()
 
             try:
                 response = session.post(
-                f"{base_url}/v1/chat/completions",
-                json={
-                    "model": model_id,
-                    "messages": messages,
-                    "max_tokens": max_new_tokens,
-                    "temperature": temperature,
-                    "top_p": top_p,
-                    "stream": False,
-                    "chat_template_kwargs": {
-                        "enable_thinking": False,
-                    },
+                    f"{base_url}/v1/chat/completions",
+                    json={
+                        "model": model_id,
+                        "messages": messages,
+                        "max_tokens": max_new_tokens,
+                        "temperature": temperature,
+                        "top_p": top_p,
+                        "stream": False,
+                        "chat_template_kwargs": {
+                            "enable_thinking": False,
+                        },
                     },
                     timeout=300,
                 )
@@ -125,9 +98,7 @@ def run_model(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Run local llama.cpp paraphrasing."
-    )
+    parser = argparse.ArgumentParser(description="Run local llama.cpp paraphrasing.")
 
     parser.add_argument("--prompts", required=True)
     parser.add_argument("--output", required=True)
@@ -142,7 +113,7 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    prompts = read_jsonl(args.prompts)
+    prompts = load_jsonl(args.prompts)
 
     responses = run_model(
         model_id=args.model_id,
@@ -153,7 +124,7 @@ def main() -> None:
         base_url=args.base_url.rstrip("/"),
     )
 
-    write_jsonl(args.output, responses)
+    script("generate_paraphrase_prompts").write_jsonl(args.output, responses)
 
     print(f"Wrote {len(responses)} responses -> {args.output}")
 
