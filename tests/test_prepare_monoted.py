@@ -55,9 +55,7 @@ def make_dataset(tmp_path):
     root = tmp_path / "MonoTED"
     (root / "audio_wav").mkdir(parents=True)
     (root / "transcripts").mkdir()
-    with (root / "names_and_labels.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as csv_file:
+    with (root / "names_and_labels.csv").open("w", encoding="utf-8", newline="") as csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=["Name", "File"])
         writer.writeheader()
         writer.writerow({"Name": "Speaker One", "File": "Talk_001"})
@@ -92,10 +90,10 @@ def test_prepare_recording_cuts_whisper_segments_and_keeps_reference_separate(
         "ASR first.",
         "ASR second.",
     ]
-    assert [
-        (segment.start_seconds, segment.end_seconds)
-        for segment in prepared.segments
-    ] == [(0.25, 0.75), (0.75, 1.5)]
+    assert [(segment.start_seconds, segment.end_seconds) for segment in prepared.segments] == [
+        (0.25, 0.75),
+        (0.75, 1.5),
+    ]
     assert all(segment.reference_text is None for segment in prepared.segments)
     assert all(segment.audio_path.is_file() for segment in prepared.segments)
 

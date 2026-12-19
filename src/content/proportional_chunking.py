@@ -14,9 +14,7 @@ def build_proportional_chunks(
     """
 
     if not original_units or not anonymized_units:
-        raise ValueError(
-            "Both original and anonymized documents must be non-empty."
-        )
+        raise ValueError("Both original and anonymized documents must be non-empty.")
 
     if not all(isinstance(unit, str) for unit in original_units):
         raise TypeError("All original units must be strings.")
@@ -29,9 +27,7 @@ def build_proportional_chunks(
         or isinstance(original_chunk_size, bool)
         or original_chunk_size < 1
     ):
-        raise ValueError(
-            "original_chunk_size must be a positive integer."
-        )
+        raise ValueError("original_chunk_size must be a positive integer.")
 
     n_original = len(original_units)
     n_anonymized = len(anonymized_units)
@@ -39,19 +35,14 @@ def build_proportional_chunks(
     chunks = []
 
     for original_start in range(0, n_original, original_chunk_size):
-
         original_end = min(
             original_start + original_chunk_size,
             n_original,
         )
 
-        anonymized_start = round(
-            original_start * n_anonymized / n_original
-        )
+        anonymized_start = round(original_start * n_anonymized / n_original)
 
-        anonymized_end = round(
-            original_end * n_anonymized / n_original
-        )
+        anonymized_end = round(original_end * n_anonymized / n_original)
 
         original_text = " ".join(original_units[original_start:original_end])
         anonymized_text = " ".join(anonymized_units[anonymized_start:anonymized_end])
@@ -66,19 +57,20 @@ def build_proportional_chunks(
 
         similarity = float(np.dot(embeddings[0], embeddings[1]))
 
-        chunks.append({
-            "chunk_id": len(chunks),
-            "original_indices": list(range(original_start, original_end)),
-            "anonymized_indices": list(range(anonymized_start, anonymized_end)),
-            "original_text": original_text,
-            "anonymized_text": anonymized_text,
-            "original_size": original_end - original_start,
-            "anonymized_size": anonymized_end - anonymized_start,
-            "similarity": similarity,
-        })
+        chunks.append(
+            {
+                "chunk_id": len(chunks),
+                "original_indices": list(range(original_start, original_end)),
+                "anonymized_indices": list(range(anonymized_start, anonymized_end)),
+                "original_text": original_text,
+                "anonymized_text": anonymized_text,
+                "original_size": original_end - original_start,
+                "anonymized_size": anonymized_end - anonymized_start,
+                "similarity": similarity,
+            }
+        )
 
     return pd.DataFrame(chunks)
-
 
 
 def optimize_proportional_boundaries(
@@ -119,13 +111,9 @@ def optimize_proportional_boundaries(
     # 1. Initial proportional boundaries
     # ---------------------------------------------------------
 
-    original_initial = np.rint(
-        np.linspace(0, n_original, n_chunks + 1)
-    ).astype(int)
+    original_initial = np.rint(np.linspace(0, n_original, n_chunks + 1)).astype(int)
 
-    anonymized_initial = np.rint(
-        np.linspace(0, n_anonymized, n_chunks + 1)
-    ).astype(int)
+    anonymized_initial = np.rint(np.linspace(0, n_anonymized, n_chunks + 1)).astype(int)
 
     original_boundaries = original_initial.copy()
     anonymized_boundaries = anonymized_initial.copy()
@@ -157,13 +145,9 @@ def optimize_proportional_boundaries(
         return float(np.dot(embedding_a, embedding_b))
 
     def chunk_similarity(o_start, o_end, a_start, a_end):
-        original_embedding = get_embedding(
-            original_units, o_start, o_end, "original"
-        )
+        original_embedding = get_embedding(original_units, o_start, o_end, "original")
 
-        anonymized_embedding = get_embedding(
-            anonymized_units, a_start, a_end, "anonymized"
-        )
+        anonymized_embedding = get_embedding(anonymized_units, a_start, a_end, "anonymized")
 
         return cosine_similarity(
             original_embedding,
@@ -175,9 +159,7 @@ def optimize_proportional_boundaries(
     # ---------------------------------------------------------
 
     for _ in range(n_iterations):
-
         for boundary_idx in range(1, n_chunks):
-
             # Boundaries surrounding the current boundary
             o_left = original_boundaries[boundary_idx - 1]
             o_right = original_boundaries[boundary_idx + 1]
@@ -206,7 +188,6 @@ def optimize_proportional_boundaries(
             # Test all combinations of candidate boundaries
             for o_boundary in o_candidates:
                 for a_boundary in a_candidates:
-
                     # Similarity of the two chunks before the boundary
                     left_similarity = chunk_similarity(
                         o_left,
@@ -240,30 +221,28 @@ def optimize_proportional_boundaries(
     results = []
 
     for i in range(n_chunks):
-
         o_start = original_boundaries[i]
         o_end = original_boundaries[i + 1]
 
         a_start = anonymized_boundaries[i]
         a_end = anonymized_boundaries[i + 1]
 
-        similarity = chunk_similarity(
-            o_start, o_end, a_start, a_end
+        similarity = chunk_similarity(o_start, o_end, a_start, a_end)
+
+        results.append(
+            {
+                "chunk_id": i,
+                "original_indices": list(range(o_start, o_end)),
+                "anonymized_indices": list(range(a_start, a_end)),
+                "original_text": " ".join(original_units[o_start:o_end]),
+                "anonymized_text": " ".join(anonymized_units[a_start:a_end]),
+                "original_size": o_end - o_start,
+                "anonymized_size": a_end - a_start,
+                "similarity": similarity,
+            }
         )
 
-        results.append({
-            "chunk_id": i,
-            "original_indices": list(range(o_start, o_end)),
-            "anonymized_indices": list(range(a_start, a_end)),
-            "original_text": " ".join(original_units[o_start:o_end]),
-            "anonymized_text": " ".join(anonymized_units[a_start:a_end]),
-            "original_size": o_end - o_start,
-            "anonymized_size": a_end - a_start,
-            "similarity": similarity,
-        })
-
     return pd.DataFrame(results)
-
 
 
 def estimate_n_chunks(
@@ -278,18 +257,12 @@ def estimate_n_chunks(
     Special tokens are excluded from the count.
     """
     if target_tokens_per_chunk < 1:
-        raise ValueError(
-            "target_tokens_per_chunk must be positive."
-        )
+        raise ValueError("target_tokens_per_chunk must be positive.")
 
     if not original_units:
         raise ValueError("original_units cannot be empty.")
 
-    full_original_text = " ".join(
-        unit.strip()
-        for unit in original_units
-        if unit.strip()
-    )
+    full_original_text = " ".join(unit.strip() for unit in original_units if unit.strip())
 
     if not full_original_text:
         raise ValueError("original_units contain no text.")

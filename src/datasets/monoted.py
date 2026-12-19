@@ -32,20 +32,15 @@ class MonoTEDAdapter:
             if not path.is_dir():
                 raise FileNotFoundError(f"Dataset directory not found: {path}")
         if not self.metadata_path.is_file():
-            raise FileNotFoundError(
-                f"MonoTED metadata file not found: {self.metadata_path}"
-            )
+            raise FileNotFoundError(f"MonoTED metadata file not found: {self.metadata_path}")
 
-        with self.metadata_path.open(
-            "r", encoding="utf-8-sig", newline=""
-        ) as csv_file:
+        with self.metadata_path.open("r", encoding="utf-8-sig", newline="") as csv_file:
             reader = csv.DictReader(csv_file)
             columns = set(reader.fieldnames or ())
             missing_columns = self.required_columns - columns
             if missing_columns:
                 raise ValueError(
-                    "MonoTED metadata is missing required columns: "
-                    f"{sorted(missing_columns)}"
+                    f"MonoTED metadata is missing required columns: {sorted(missing_columns)}"
                 )
             rows = list(reader)
 
@@ -56,23 +51,15 @@ class MonoTEDAdapter:
             recording_id = (row.get("File") or "").strip()
             speaker_id = (row.get("Name") or "").strip()
             if not recording_id or not speaker_id:
-                raise ValueError(
-                    f"Missing File or Name in {self.metadata_path}, "
-                    f"row {row_number}"
-                )
-            if (
-                recording_id in {".", ".."}
-                or "/" in recording_id
-                or "\\" in recording_id
-            ):
+                raise ValueError(f"Missing File or Name in {self.metadata_path}, row {row_number}")
+            if recording_id in {".", ".."} or "/" in recording_id or "\\" in recording_id:
                 raise ValueError(
                     f"Invalid MonoTED recording ID {recording_id!r} "
                     f"in {self.metadata_path}, row {row_number}"
                 )
             if recording_id in seen_recording_ids:
                 raise ValueError(
-                    f"Duplicate MonoTED recording ID {recording_id!r} "
-                    f"in {self.metadata_path}"
+                    f"Duplicate MonoTED recording ID {recording_id!r} in {self.metadata_path}"
                 )
             seen_recording_ids.add(recording_id)
 
@@ -80,20 +67,17 @@ class MonoTEDAdapter:
             transcript_path = self.transcript_root / f"{recording_id}.txt"
             if not audio_path.is_file():
                 raise FileNotFoundError(
-                    f"Audio for recording {recording_id!r} not found: "
-                    f"{audio_path}"
+                    f"Audio for recording {recording_id!r} not found: {audio_path}"
                 )
             if not transcript_path.is_file():
                 raise FileNotFoundError(
-                    f"Transcript for recording {recording_id!r} not found: "
-                    f"{transcript_path}"
+                    f"Transcript for recording {recording_id!r} not found: {transcript_path}"
                 )
 
             transcript = transcript_path.read_text(encoding="utf-8").strip()
             if not transcript:
                 raise ValueError(
-                    f"Transcript is empty for recording {recording_id!r}: "
-                    f"{transcript_path}"
+                    f"Transcript is empty for recording {recording_id!r}: {transcript_path}"
                 )
 
             metadata = {

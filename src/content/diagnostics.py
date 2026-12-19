@@ -35,9 +35,7 @@ def document_statistics(
         unit_count = len(units)
 
         stats["unit_count"] = unit_count
-        stats["average_words_per_unit"] = (
-            words / unit_count if unit_count > 0 else 0.0
-        )
+        stats["average_words_per_unit"] = words / unit_count if unit_count > 0 else 0.0
 
     return stats
 
@@ -75,20 +73,18 @@ def compare_documents(
         anonymized_value = anonymized_stats[key]
 
         if original_value != 0:
-            change = (
-                (anonymized_value - original_value)
-                / original_value
-                * 100
-            )
+            change = (anonymized_value - original_value) / original_value * 100
         else:
             change = float("nan")
 
-        rows.append({
-            "Metric": label,
-            "Original": original_value,
-            "Anonymized": anonymized_value,
-            "Change (%)": round(change, 2),
-        })
+        rows.append(
+            {
+                "Metric": label,
+                "Original": original_value,
+                "Anonymized": anonymized_value,
+                "Change (%)": round(change, 2),
+            }
+        )
 
     return pd.DataFrame(rows)
 

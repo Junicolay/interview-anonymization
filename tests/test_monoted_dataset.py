@@ -18,9 +18,7 @@ def make_dataset(tmp_path):
     root = tmp_path / "MonoTED"
     (root / "audio_wav").mkdir(parents=True)
     (root / "transcripts").mkdir()
-    with (root / "names_and_labels.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as csv_file:
+    with (root / "names_and_labels.csv").open("w", encoding="utf-8", newline="") as csv_file:
         writer = csv.DictWriter(
             csv_file,
             fieldnames=["Name", "File", "Gender", "Language"],
@@ -52,9 +50,7 @@ def test_monoted_adapter_loads_reference_without_segmenting_it(tmp_path):
     assert recording.dataset_id == "monoted"
     assert recording.recording_id == "Talk_001"
     assert recording.speaker_id == "Speaker One"
-    assert recording.reference_transcript == (
-        "Hello there. A short reply! Final sentence"
-    )
+    assert recording.reference_transcript == ("Hello there. A short reply! Final sentence")
     assert recording.asr_transcript is None
     assert recording.segments == ()
     assert recording.metadata == {"Gender": "F", "Language": "US"}
@@ -70,9 +66,7 @@ def test_monoted_adapter_rejects_missing_audio(tmp_path):
 
 def test_monoted_adapter_rejects_duplicate_recording_ids(tmp_path):
     root = make_dataset(tmp_path)
-    with (root / "names_and_labels.csv").open(
-        "a", encoding="utf-8", newline=""
-    ) as csv_file:
+    with (root / "names_and_labels.csv").open("a", encoding="utf-8", newline="") as csv_file:
         csv_file.write("Speaker Two,Talk_001,M,US\n")
 
     with pytest.raises(ValueError, match="Duplicate MonoTED recording ID"):

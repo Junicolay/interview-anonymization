@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 from .semantic_alignment import semantic_align
@@ -26,17 +25,13 @@ def tpi_from_alignment(
 
     affected_indices = alignment_result["affected_original_indices"]
 
-    affected = ic_table[
-        ic_table["index"].isin(affected_indices)
-    ].copy()
+    affected = ic_table[ic_table["index"].isin(affected_indices)].copy()
 
     tic_original = float(ic_table["IC"].sum())
     information_lost = float(affected["IC"].sum())
 
     if tic_original <= 0:
-        raise ValueError(
-            "TIC(original) must be strictly positive."
-        )
+        raise ValueError("TIC(original) must be strictly positive.")
 
     tpi = 1.0 - information_lost / tic_original
     tpi = max(0.0, min(1.0, tpi))
@@ -120,18 +115,16 @@ def evaluate_dataset(
             N=N,
         )
 
-        rows.append({
-            "row_idx": row_idx,
-            "TPI": result["TPI"],
-            "L_TPI": result["L_TPI"],
-            "TIC_original": result["tpi"]["TIC_original"],
-            "information_lost": result["tpi"]["information_lost"],
-            "n_affected_terms": len(
-                result["alignment"]["affected_original_indices"]
-            ),
-            "affected_terms": result["alignment"][
-                "affected_original_terms"
-            ],
-        })
+        rows.append(
+            {
+                "row_idx": row_idx,
+                "TPI": result["TPI"],
+                "L_TPI": result["L_TPI"],
+                "TIC_original": result["tpi"]["TIC_original"],
+                "information_lost": result["tpi"]["information_lost"],
+                "n_affected_terms": len(result["alignment"]["affected_original_indices"]),
+                "affected_terms": result["alignment"]["affected_original_terms"],
+            }
+        )
 
     return pd.DataFrame(rows)

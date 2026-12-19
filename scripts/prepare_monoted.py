@@ -41,9 +41,7 @@ def load_manifest_recording_ids(manifest_path: Path) -> set[str]:
             try:
                 row = json.loads(line)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Invalid JSON on line {line_number} of {manifest_path}."
-                ) from exc
+                raise ValueError(f"Invalid JSON on line {line_number} of {manifest_path}.") from exc
             record_id = row.get("recording_id")
             if record_id:
                 processed_ids.add(str(record_id))
@@ -101,11 +99,7 @@ def prepare_recording(
     segments = []
     for segment_index, asr_segment in enumerate(transcription.segments):
         segment_id = f"{recording.recording_id}:utt{segment_index:04d}"
-        output_path = (
-            utterance_dir
-            / recording.recording_id
-            / f"utt{segment_index:04d}.wav"
-        )
+        output_path = utterance_dir / recording.recording_id / f"utt{segment_index:04d}.wav"
         if output_path.exists() and not overwrite and not resume_incomplete:
             raise FileExistsError(
                 f"Utterance audio already exists: {output_path}. "
@@ -218,9 +212,7 @@ def main() -> None:
     processed_ids = load_manifest_recording_ids(manifest_path)
     if not args.overwrite:
         recordings = [
-            recording
-            for recording in recordings
-            if recording.recording_id not in processed_ids
+            recording for recording in recordings if recording.recording_id not in processed_ids
         ]
 
     if not recordings:
@@ -248,14 +240,13 @@ def main() -> None:
                 unit="s",
                 leave=False,
             ) as audio_progress:
+
                 def report_asr_progress(end_seconds: float) -> None:
                     processed_seconds = min(
                         max(audio_progress.n, end_seconds),
                         duration_seconds,
                     )
-                    audio_progress.update(
-                        processed_seconds - audio_progress.n
-                    )
+                    audio_progress.update(processed_seconds - audio_progress.n)
 
                 prepared = prepare_recording(
                     recording,
@@ -266,9 +257,7 @@ def main() -> None:
                     resume_incomplete=not args.overwrite,
                     progress_callback=report_asr_progress,
                 )
-                audio_progress.update(
-                    max(0, duration_seconds - audio_progress.n)
-                )
+                audio_progress.update(max(0, duration_seconds - audio_progress.n))
             prepared_recordings.append(prepared)
             total_segments += len(prepared.segments)
             if not args.overwrite:

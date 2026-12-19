@@ -1,4 +1,3 @@
-
 """Automatic speech recognition utilities."""
 
 from dataclasses import dataclass
@@ -60,11 +59,7 @@ def transcribe_audio(audio_path, model, language="en"):
         language=language,
     )
 
-    return " ".join(
-        segment.text.strip()
-        for segment in segments
-        if segment.text.strip()
-    )
+    return " ".join(segment.text.strip() for segment in segments if segment.text.strip())
 
 
 def transcribe_audio_with_timestamps(
@@ -94,9 +89,7 @@ def transcribe_audio_with_timestamps(
             start_seconds = float(segment.start)
             end_seconds = float(segment.end)
         except (AttributeError, TypeError, ValueError) as exc:
-            raise ValueError(
-                f"ASR segment {index} has no usable start/end timestamps."
-            ) from exc
+            raise ValueError(f"ASR segment {index} has no usable start/end timestamps.") from exc
 
         if (
             not math.isfinite(start_seconds)
@@ -105,8 +98,7 @@ def transcribe_audio_with_timestamps(
             or end_seconds <= start_seconds
         ):
             raise ValueError(
-                f"ASR segment {index} has invalid timestamps: "
-                f"{start_seconds}, {end_seconds}."
+                f"ASR segment {index} has invalid timestamps: {start_seconds}, {end_seconds}."
             )
 
         segments.append(
@@ -156,16 +148,10 @@ def transcribe_pairs(
 ):
     """Transcribe both audio files for every original/anonymized pair."""
     required_columns = [original_column, anonymized_column]
-    missing_columns = [
-        column
-        for column in required_columns
-        if column not in pairs_df.columns
-    ]
+    missing_columns = [column for column in required_columns if column not in pairs_df.columns]
 
     if missing_columns:
-        raise ValueError(
-            f"Missing required columns: {missing_columns}"
-        )
+        raise ValueError(f"Missing required columns: {missing_columns}")
 
     rows = []
 

@@ -27,9 +27,7 @@ def load_jsonl(path: Union[str, Path]) -> list[dict[str, Any]]:
                 row = json.loads(line)
 
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Invalid JSON on line {line_number} of {path}."
-                ) from exc
+                raise ValueError(f"Invalid JSON on line {line_number} of {path}.") from exc
 
             if not isinstance(row, dict):
                 raise ValueError(f"Expected an object on line {line_number} of {path}.")
@@ -49,21 +47,12 @@ def extract_response_content(
     Extract generated text from an OpenAI-compatible response row.
     """
     try:
-        content = (
-            response_row["response"]["body"]["choices"][0]
-            ["message"]["content"]
-        )
+        content = response_row["response"]["body"]["choices"][0]["message"]["content"]
 
     except (KeyError, IndexError, TypeError) as exc:
-        label = (
-            f"response {row_index}"
-            if row_index is not None
-            else "response"
-        )
+        label = f"response {row_index}" if row_index is not None else "response"
 
-        raise ValueError(
-            f"Could not extract generated content from {label}."
-        ) from exc
+        raise ValueError(f"Could not extract generated content from {label}.") from exc
 
     if not isinstance(content, str):
         raise TypeError("Generated response content must be a string.")
@@ -81,17 +70,14 @@ def validate_response_rows(
     failed_indices = []
 
     for index, row in enumerate(response_rows):
-        status_code = (
-            row.get("response", {}).get("status_code")
-        )
+        status_code = row.get("response", {}).get("status_code")
 
         if status_code != expected_status_code:
             failed_indices.append(index)
 
     if failed_indices:
         raise RuntimeError(
-            f"{len(failed_indices)} inference requests failed. "
-            f"Failed row indices: {failed_indices}"
+            f"{len(failed_indices)} inference requests failed. Failed row indices: {failed_indices}"
         )
 
 
@@ -109,8 +95,7 @@ def extract_anonymized_segments(
         validate_response_rows(response_rows)
 
     return [
-        extract_response_content(row, row_index=index)
-        for index, row in enumerate(response_rows)
+        extract_response_content(row, row_index=index) for index, row in enumerate(response_rows)
     ]
 
 
@@ -131,9 +116,7 @@ def reconstruct_utterances(
 
     for segment in anonymized_segments:
         segment_utterances = [
-            utterance.strip()
-            for utterance in segment.split(separator)
-            if utterance.strip()
+            utterance.strip() for utterance in segment.split(separator) if utterance.strip()
         ]
 
         anonymized_utterances.extend(segment_utterances)
@@ -148,11 +131,7 @@ def reconstruct_document(
     """
     Reconstruct a document from a list of utterances.
     """
-    return separator.join(
-        utterance.strip()
-        for utterance in utterances
-        if utterance.strip()
-    )
+    return separator.join(utterance.strip() for utterance in utterances if utterance.strip())
 
 
 def save_text(

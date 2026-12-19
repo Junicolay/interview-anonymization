@@ -40,9 +40,7 @@ def extract_wav_segment(
         or start_seconds < 0
         or end_seconds <= start_seconds
     ):
-        raise ValueError(
-            f"Invalid segment times: {start_seconds}, {end_seconds}."
-        )
+        raise ValueError(f"Invalid segment times: {start_seconds}, {end_seconds}.")
 
     with wave.open(str(source_path), "rb") as source:
         frame_rate = source.getframerate()

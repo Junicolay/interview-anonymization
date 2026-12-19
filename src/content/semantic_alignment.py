@@ -19,8 +19,8 @@ def load_embedding_model(model_name, device=None):
     return tokenizer, model, device
 
 
-
 TERM_PATTERN = r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*"
+
 
 def extract_terms(text):
     """Return lexical terms and their character spans."""
@@ -33,11 +33,14 @@ def extract_terms(text):
         for m in re.finditer(TERM_PATTERN, text)
     ]
 
+
 def normalize_term(term):
     return term.lower()
 
+
 def show_terms(text):
     return pd.DataFrame(extract_terms(text))
+
 
 def term_embeddings(text, tokenizer, device, model):
     """
@@ -54,7 +57,7 @@ def term_embeddings(text, tokenizer, device, model):
 
     if not terms:
         return terms, np.empty((0, model.config.hidden_size), dtype=np.float32)
-    
+
     encoded = tokenizer(
         text,
         return_tensors="pt",
@@ -86,14 +89,13 @@ def term_embeddings(text, tokenizer, device, model):
                 overlapping_token_ids.append(token_id)
 
         if not overlapping_token_ids:
-            raise ValueError(
-                f"No tokenizer token found for term: {term['term']!r}"
-            )
+            raise ValueError(f"No tokenizer token found for term: {term['term']!r}")
 
         vector = hidden[overlapping_token_ids].mean(dim=0)
         term_vectors.append(vector.numpy())
 
     return terms, np.vstack(term_vectors).astype(np.float32)
+
 
 def cosine_similarity_matrix(A, B):
     """Pairwise cosine similarity between rows of A and B."""
@@ -110,11 +112,9 @@ def build_similarity_matrix(
     device,
 ):
     """Build pairwise semantic similarities between lexical terms."""
-    original_terms, original_embeddings = term_embeddings(
-    original_text, tokenizer, device, model
-    )
+    original_terms, original_embeddings = term_embeddings(original_text, tokenizer, device, model)
     anonymized_terms, anonymized_embeddings = term_embeddings(
-    anonymized_text, tokenizer, device, model
+        anonymized_text, tokenizer, device, model
     )
 
     if not original_terms or not anonymized_terms:
@@ -176,39 +176,31 @@ def semantic_align(
                 matched_original.add(i)
                 matched_anonymized.add(j)
 
-                same_surface = (
-                    normalize_term(original_terms[i]["term"])
-                    == normalize_term(anonymized_terms[j]["term"])
+                same_surface = normalize_term(original_terms[i]["term"]) == normalize_term(
+                    anonymized_terms[j]["term"]
                 )
 
                 status = "exact_match" if same_surface else "semantic_match"
 
-                alignments.append({
-                    "original_idx": i,
-                    "original_term": original_terms[i]["term"],
-                    "anonymized_idx": j,
-                    "anonymized_term": anonymized_terms[j]["term"],
-                    "similarity": score,
-                    "status": status,
-                })
+                alignments.append(
+                    {
+                        "original_idx": i,
+                        "original_term": original_terms[i]["term"],
+                        "anonymized_idx": j,
+                        "anonymized_term": anonymized_terms[j]["term"],
+                        "similarity": score,
+                        "status": status,
+                    }
+                )
 
     # Original terms that could not be confidently aligned
     # are considered affected.
-    affected_original_indices = [
-        i for i in range(n)
-        if i not in matched_original
-    ]
+    affected_original_indices = [i for i in range(n) if i not in matched_original]
 
     # Sort alignments by original position.
-    alignments = sorted(
-        alignments,
-        key=lambda x: x["original_idx"]
-    )
+    alignments = sorted(alignments, key=lambda x: x["original_idx"])
 
-    affected_original_terms = [
-        original_terms[i]["term"]
-        for i in affected_original_indices
-    ]
+    affected_original_terms = [original_terms[i]["term"] for i in affected_original_indices]
 
     return {
         "original_terms": original_terms,
@@ -217,9 +209,5 @@ def semantic_align(
         "alignments": alignments,
         "affected_original_indices": affected_original_indices,
         "affected_original_terms": affected_original_terms,
-        "unmatched_anonymized_indices": [
-            j for j in range(m)
-            if j not in matched_anonymized
-        ],
+        "unmatched_anonymized_indices": [j for j in range(m) if j not in matched_anonymized],
     }
-

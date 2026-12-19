@@ -9,6 +9,7 @@ from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 LABELS = ("entailment", "neutral", "contradiction")
 
+
 def normalize_label(label: str) -> str:
     """Normalize a model label to entailment, neutral, or contradiction."""
     label = label.lower().replace("-", "_").replace(" ", "_")
@@ -39,14 +40,11 @@ def load_nli_model(model_name: str, device: Optional[str] = None):
     model.eval()
 
     label_mapping = {
-        int(index): normalize_label(label)
-        for index, label in model.config.id2label.items()
+        int(index): normalize_label(label) for index, label in model.config.id2label.items()
     }
 
     if set(label_mapping.values()) != set(LABELS):
-        raise ValueError(
-            f"Model labels do not cover {LABELS}: {label_mapping}"
-        )
+        raise ValueError(f"Model labels do not cover {LABELS}: {label_mapping}")
 
     return tokenizer, model, device, label_mapping
 
@@ -64,9 +62,7 @@ def predict_nli(
         raise ValueError("batch_size must be >= 1")
 
     if not pairs:
-        return pd.DataFrame(
-            columns=["entailment", "neutral", "contradiction"]
-        )
+        return pd.DataFrame(columns=["entailment", "neutral", "contradiction"])
 
     results = []
 
@@ -92,12 +88,8 @@ def predict_nli(
 
             for row in probabilities:
                 scores = {
-                    label_mapping[index]: float(row[index])
-                    for index in range(len(label_mapping))
+                    label_mapping[index]: float(row[index]) for index in range(len(label_mapping))
                 }
                 results.append(scores)
 
     return pd.DataFrame(results, columns=LABELS)
-
-
-    

@@ -14,9 +14,7 @@ def write_test_wav(path, frames=16, sample_rate=8):
         audio_file.setnchannels(1)
         audio_file.setsampwidth(2)
         audio_file.setframerate(sample_rate)
-        audio_file.writeframes(
-            b"".join(index.to_bytes(2, "little") for index in range(frames))
-        )
+        audio_file.writeframes(b"".join(index.to_bytes(2, "little") for index in range(frames)))
 
 
 def test_extract_wav_segment_preserves_source_frames_and_variable_duration(tmp_path):

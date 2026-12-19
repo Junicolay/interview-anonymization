@@ -1,4 +1,3 @@
-
 """Utilities for estimating information content and Text Preserved Information (TPI)."""
 
 import math
@@ -50,22 +49,18 @@ def build_masked_text(
     mask_lengths = {}
 
     for index, item in enumerate(terms):
-        pieces.append(text[cursor:item["start"]])
+        pieces.append(text[cursor : item["start"]])
 
         if index in target_indices:
             subtokens = term_subtokens(item["term"], tokenizer)
 
             if not subtokens:
-                raise ValueError(
-                    f"No subtokens produced for term {item['term']!r}."
-                )
+                raise ValueError(f"No subtokens produced for term {item['term']!r}.")
 
-            pieces.append(
-                " ".join([tokenizer.mask_token] * len(subtokens))
-            )
+            pieces.append(" ".join([tokenizer.mask_token] * len(subtokens)))
             mask_lengths[index] = len(subtokens)
         else:
-            pieces.append(text[item["start"]:item["end"]])
+            pieces.append(text[item["start"] : item["end"]])
 
         cursor = item["end"]
 
@@ -126,12 +121,10 @@ def masked_term_probabilities(
         subtokens = term_subtokens(term, tokenizer)
         n_subtokens = mask_lengths[index]
 
-        positions = mask_positions[cursor:cursor + n_subtokens]
+        positions = mask_positions[cursor : cursor + n_subtokens]
 
         if len(positions) != n_subtokens:
-            raise RuntimeError(
-                f"Could not align masks for term {term!r}."
-            )
+            raise RuntimeError(f"Could not align masks for term {term!r}.")
 
         token_probabilities = []
 
@@ -139,13 +132,9 @@ def masked_term_probabilities(
             token_id = tokenizer.convert_tokens_to_ids(subtoken)
 
             if token_id is None or token_id == tokenizer.unk_token_id:
-                raise ValueError(
-                    f"Could not map subtoken {subtoken!r} to a token ID."
-                )
+                raise ValueError(f"Could not map subtoken {subtoken!r} to a token ID.")
 
-            probability = float(
-                probabilities[position, token_id].item()
-            )
+            probability = float(probabilities[position, token_id].item())
             token_probabilities.append(probability)
 
         results[index] = {
@@ -194,18 +183,13 @@ def estimate_all_term_ic(
     if strategy not in {"S-TA", "N-TA"}:
         raise ValueError("strategy must be 'S-TA' or 'N-TA'.")
 
-    if strategy == "N-TA" and (
-        not isinstance(N, int) or isinstance(N, bool) or N < 1
-    ):
+    if strategy == "N-TA" and (not isinstance(N, int) or isinstance(N, bool) or N < 1):
         raise ValueError("N must be a positive integer for N-TA.")
 
     if strategy == "S-TA":
         groups = [[index] for index in range(n_terms)]
     else:
-        groups = [
-            list(range(offset, n_terms, N))
-            for offset in range(min(N, n_terms))
-        ]
+        groups = [list(range(offset, n_terms, N)) for offset in range(min(N, n_terms))]
 
     records = []
 
@@ -222,18 +206,16 @@ def estimate_all_term_ic(
             result = group_results[index]
             probability = result["probability"]
 
-            records.append({
-                "index": index,
-                "term": result["term"],
-                "probability": probability,
-                "IC": information_content(probability),
-            })
+            records.append(
+                {
+                    "index": index,
+                    "term": result["term"],
+                    "probability": probability,
+                    "IC": information_content(probability),
+                }
+            )
 
-    return (
-        pd.DataFrame(records, columns=columns)
-        .sort_values("index")
-        .reset_index(drop=True)
-    )
+    return pd.DataFrame(records, columns=columns).sort_values("index").reset_index(drop=True)
 
 
 def total_information_content(ic_table: pd.DataFrame) -> float:
@@ -241,11 +223,11 @@ def total_information_content(ic_table: pd.DataFrame) -> float:
     if "IC" not in ic_table.columns:
         raise ValueError("ic_table must contain an 'IC' column.")
 
-    if not ic_table["IC"].map(
-        lambda value: isinstance(value, (int, float))
-        and math.isfinite(value)
-        and value >= 0
-    ).all():
+    if (
+        not ic_table["IC"]
+        .map(lambda value: isinstance(value, (int, float)) and math.isfinite(value) and value >= 0)
+        .all()
+    ):
         raise ValueError("IC values must be finite and non-negative.")
 
     return float(ic_table["IC"].sum())
@@ -258,22 +240,16 @@ def information_loss_from_spans(
     """Return affected original terms and their total information content."""
     required_columns = {"index", "term", "IC"}
     if not required_columns.issubset(ic_table.columns):
-        raise ValueError(
-            f"ic_table must contain {sorted(required_columns)}."
-        )
+        raise ValueError(f"ic_table must contain {sorted(required_columns)}.")
 
     affected_term_indices = set(affected_term_indices)
     available_indices = set(ic_table["index"].tolist())
 
     invalid_indices = affected_term_indices - available_indices
     if invalid_indices:
-        raise ValueError(
-            f"Unknown term indices: {sorted(invalid_indices)}"
-        )
+        raise ValueError(f"Unknown term indices: {sorted(invalid_indices)}")
 
-    affected = ic_table[
-        ic_table["index"].isin(affected_term_indices)
-    ].copy()
+    affected = ic_table[ic_table["index"].isin(affected_term_indices)].copy()
 
     lost_information = total_information_content(affected)
 
@@ -320,5 +296,3 @@ def term_indices(
         for index, item in enumerate(whitespace_terms(text))
         if item["term"].lower() in selected_terms
     ]
-
-

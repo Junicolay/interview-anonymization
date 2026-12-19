@@ -62,9 +62,7 @@ def test_transcribe_audio_reports_segment_end_times(tmp_path):
 def test_transcribe_audio_rejects_invalid_timestamps(tmp_path):
     audio_path = tmp_path / "talk.wav"
     audio_path.write_bytes(b"fake audio")
-    model = FakeWhisperModel(
-        [SimpleNamespace(start=2.0, end=1.0, text="invalid interval")]
-    )
+    model = FakeWhisperModel([SimpleNamespace(start=2.0, end=1.0, text="invalid interval")])
 
     with pytest.raises(ValueError, match="invalid timestamps"):
         transcribe_audio_with_timestamps(audio_path, model)

@@ -1,4 +1,3 @@
-
 """Centralized paths for the interview-anonymization project."""
 
 from pathlib import Path
@@ -10,15 +9,11 @@ def find_project_root(start: Optional[Path] = None) -> Path:
     start = (start or Path.cwd()).resolve()
 
     for candidate in (start, *start.parents):
-        if (
-            (candidate / "src" / "paths.py").is_file()
-            and (candidate / "notebooks").is_dir()
-        ):
+        if (candidate / "src" / "paths.py").is_file() and (candidate / "notebooks").is_dir():
             return candidate
 
     raise FileNotFoundError(
-        "Could not find the project root. "
-        "Expected src/paths.py and notebooks/."
+        "Could not find the project root. Expected src/paths.py and notebooks/."
     )
 
 

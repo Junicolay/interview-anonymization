@@ -12,9 +12,7 @@ def load_tpi_model(
     """Load the tokenizer and masked language model required for TPI."""
 
     if device is None:
-        device = torch.device(
-            "cuda" if torch.cuda.is_available() else "cpu"
-        )
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
 
