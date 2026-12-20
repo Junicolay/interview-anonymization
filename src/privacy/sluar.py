@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import sys
+from tempfile import NamedTemporaryFile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -86,6 +87,10 @@ class ReconstructedSLUAR(nn.Module):
             flat_attention_mask,
         ).reshape(batch_size, utterance_count, self.hidden_size)
 
+        return self.aggregate(utterance_representations)
+
+    def aggregate(self, utterance_representations: torch.Tensor) -> torch.Tensor:
+        """Apply the original episode head to a (batch, utterances, hidden) tensor."""
         attention_scores = (
             torch.matmul(
                 utterance_representations,
@@ -292,6 +297,20 @@ def cached_embed_utterance_sets(
     episode_batch_size: int = 4,
 ) -> tuple[np.ndarray, Path]:
     """Load or compute embeddings from a content-addressed compressed cache."""
+    cached, cache_path, fingerprint = _lookup(bundle, episodes, cache_dir, cache_prefix, max_length)
+    if cached is not None:
+        return cached, cache_path
+    embeddings = embed_utterance_sets(
+        bundle,
+        episodes,
+        max_length=max_length,
+        episode_batch_size=episode_batch_size,
+    )
+    _store(cache_path, fingerprint, embeddings)
+    return embeddings, cache_path
+
+
+def _lookup(bundle, episodes, cache_dir, cache_prefix, max_length):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", cache_prefix):
         raise ValueError("cache_prefix may contain only letters, digits, '_' and '-'.")
 
@@ -328,18 +347,28 @@ def cached_embed_utterance_sets(
             atol=1e-4,
         ):
             raise ValueError(f"Embedding cache contains invalid vectors: {cache_path}")
-        return embeddings, cache_path
+        return embeddings, cache_path, fingerprint
 
-    embeddings = embed_utterance_sets(
-        bundle,
-        episodes,
-        max_length=max_length,
-        episode_batch_size=episode_batch_size,
-    )
+    return None, cache_path, fingerprint
+
+
+def _store(cache_path, fingerprint, embeddings):
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        cache_path,
-        fingerprint=np.asarray(fingerprint),
-        embeddings=embeddings,
-    )
-    return embeddings, cache_path
+    with NamedTemporaryFile(dir=cache_path.parent, delete=False) as tmp:
+        np.savez_compressed(tmp, fingerprint=np.asarray(fingerprint), embeddings=embeddings)
+    Path(tmp.name).replace(cache_path)
+
+
+def cached_episode_batch(bundle, episodes, cache_dir):
+    """Batch distinct, equal-length misses while preserving single-episode cache keys."""
+    entries = [_lookup(bundle, [episode], cache_dir, "episode", 512) for episode in episodes]
+    missing = [i for i, (v, _, _) in enumerate(entries) if v is None]
+    if missing:
+        vectors = embed_utterance_sets(
+            bundle, [episodes[i] for i in missing], episode_batch_size=len(missing)
+        )
+        for i, vector in zip(missing, vectors, strict=True):
+            _, path, digest = entries[i]
+            _store(path, digest, vector[None])
+            entries[i] = vector[None], path, digest
+    return [v[0] for v, _, _ in entries], len(missing)

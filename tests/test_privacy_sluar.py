@@ -202,3 +202,28 @@ def test_pre_cleanup_embedding_is_read_without_inference(tmp_path, monkeypatch):
     np.testing.assert_array_equal(found, vector)
     with pytest.raises(LookupError):
         cached_embed_utterance_sets(make_bundle(), [["3", "1 2"]], **options)
+
+
+def test_reuse_before_attention_across_prefixes_and_runs(tmp_path):
+    from dataclasses import replace
+
+    from src.privacy.sluar_prefixes import embed
+
+    bundle = make_bundle()
+    episode = ("1 2", "3", "1 2", "4")
+    prefixes = {n: episode[:n] for n in (2, 3, 4, 5)}
+    references = {t: embed_utterance_sets(bundle, [t])[0] for t in prefixes.values()}
+    calls = []
+    bundle.model.transformer.register_forward_pre_hook(
+        lambda module, args, kwargs: calls.append(len(kwargs["input_ids"])), with_kwargs=True
+    )
+    vectors, stats = embed(bundle, prefixes, tmp_path, 2)
+    assert calls == [2, 1]
+    assert stats["computed_utterances"] == 3 and stats["unique_prefixes"] == 3
+    for t, expected in references.items():
+        np.testing.assert_allclose(vectors[t], expected, atol=1e-6, rtol=0)
+    warm, stats = embed(bundle, {"other": episode}, tmp_path, 1)
+    assert calls == [2, 1] and stats["utterance_cache_hits"] == 3
+    np.testing.assert_array_equal(warm[episode], vectors[episode])
+    embed(replace(bundle, revision="new"), prefixes, tmp_path, 3)
+    assert calls == [2, 1, 3]
