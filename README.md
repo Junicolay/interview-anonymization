@@ -3,22 +3,169 @@
 Research code for speech privacy and content-preservation experiments. This
 repository is not a finished, end-to-end anonymization system.
 
-## Quick start
+## Python 3.11 setup
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
+Use the same revision of this repository on all three machines. The root
+`pyproject.toml` declares dependencies and `uv.lock` fixes the resolved versions
+and artifacts. Commit both together. The `.python-version` file selects 3.11
+and the project rejects other Python minors. Patch versions may vary.
+
+| Profile | Interpreter relative to this checkout | PyTorch build |
+| --- | --- | --- |
+| mac | `.venvs/mac/.venv/bin/python` | Apple Silicon, CPU by default |
+| jed | `.venvs/jed/.venv/bin/python` | Linux x86-64 CPU |
+| kuma | `.venvs/kuma/.venv/bin/python` | Linux x86-64 CUDA 12.1 |
+
+Jed and Kuma share files. Syncing both builds into one directory would replace
+the other machine's PyTorch libraries. Make sets `UV_PROJECT_ENVIRONMENT` to a
+different project-local `.venv` for each profile. Only setup targets sync.
+Tests, notebooks and scripts call that profile's executables directly.
+Linux defaults to Jed, including on Kuma. Always specify `PROFILE=kuma` there.
+
+### 1. Prepare each checkout
+
+Start a fresh terminal outside Conda and any active virtual environment.
+Use an existing checkout with these changes. For a new checkout, once these
+changes are on your branch, run the following once on the Mac and once in
+the shared SCITAS home directory.
 
 ```bash
 git clone https://github.com/Junicolay/interview-anonymization.git
 cd interview-anonymization
-make setup
 ```
 
-`make setup` creates a project-local environment using Python 3.9 or newer,
-installs the CPU PyTorch build, notebook/research dependencies, and developer
-tools. Python 3.11 is recommended. To install only dependencies for the
-MonoTED preparation script, use `make setup-minimal`.
+You need Make and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+The commands below install the tested uv version if needed. On macOS install
+the Command Line Tools with `xcode-select --install` if Make is missing.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v uv >/dev/null; then
+  curl -LsSf https://astral.sh/uv/0.13.6/install.sh | sh
+fi
+uv --version
+uv python install 3.11
+uv lock --check
+```
+
+Run the following blocks from the project root. Setup uses `uv sync --locked`
+and stops if the lock is stale. It may download and compile packages. Run
+setup on a host with network access before starting offline jobs.
+
+### 2. Install and verify the selected profile
+
+**Mac M1** — use a native arm64 terminal on macOS 14 or later. Check
+`uname -m` for `arm64`. The locked ONNX Runtime wheel requires macOS 14.
+MPS is optional for code that explicitly supports it.
+
+```bash
+uname -m
+sw_vers -productVersion
+make setup PROFILE=mac
+make check PROFILE=mac
+make test PROFILE=mac
+make lint PROFILE=mac
+make kernel PROFILE=mac
+source .venvs/mac/.venv/bin/activate
+```
+
+**Jed CPU** — the extended setup also covers the optional external tools
+tested during migration. Use the ordinary setup if you don't need them.
+
+```bash
+cd ~/interview-anonymization
+make setup-external PROFILE=jed
+make check PROFILE=jed ARGS=--external
+make test PROFILE=jed
+make lint PROFILE=jed
+make kernel PROFILE=jed
+source .venvs/jed/.venv/bin/activate
+```
+
+**Kuma GPU** — you can prepare this profile from Jed in the same checkout.
+Check the [Kuma allocation instructions](https://scitas-doc.epfl.ch/supercomputers/kuma/)
+for your account and partition. A kernel name alone does not allocate a GPU.
+
+```bash
+cd ~/interview-anonymization
+make setup PROFILE=kuma
+make check PROFILE=kuma
+make test PROFILE=kuma
+make kernel PROFILE=kuma
+source .venvs/kuma/.venv/bin/activate
+```
+
+Inside a Slurm allocation with an NVIDIA GPU on Kuma, run the hardware test.
+It requires a visible device and executes a CUDA tensor operation.
+
+```bash
+cd ~/interview-anonymization
+nvidia-smi
+make check PROFILE=kuma ARGS=--require-cuda
+```
+
+A regular check verifies the selected build and imports without loading models.
+Faster-Whisper uses CTranslate2, which has its own
+[CUDA and cuDNN requirements](https://opennmt.net/CTranslate2/installation.html#gpu).
+A PyTorch check alone cannot validate transcription. Use CPU flags
+`--device cpu --compute-type int8` for CPU transcription.
+
+### 3. Work without changing environments
+
+Activation is optional. To run a script in a batch job, use the absolute
+interpreter path, for example `"$HOME/interview-anonymization/.venvs/kuma/.venv/bin/python"`.
+Use `deactivate` before switching profiles interactively. In VS Code select
+the interpreter in the table and the matching **Interview jed (3.11)**,
+**Interview kuma (3.11)** or **Interview mac (3.11)** kernel. Restart the kernel
+after syncing. Check `import sys; print(sys.executable)` in a notebook.
+For JupyterLab run `make notebooks PROFILE=mac` or substitute your profile.
+
+Keep old environments, data, weights and results until representative runs
+on all three machines agree. Avoid bare `uv sync`, `uv run` or `uv add` here.
+They can target the legacy root `.venv` even after you activate another
+environment. To see the equivalent of the standard Jed setup without Make:
+
+```bash
+UV_PROJECT_ENVIRONMENT="$PWD/.venvs/jed/.venv" uv sync --locked --python 3.11 \
+  --extra cpu --extra notebooks --extra research --group dev
+```
+
+For the Mac change the path to `.venvs/mac/.venv`. For Kuma change the path
+and replace `--extra cpu` with `--extra gpu`. Never combine the two extras.
+For a dependency change, edit `pyproject.toml`, run `uv lock`, review
+`git diff -- pyproject.toml uv.lock`, then rerun setup, checks and tests.
+Use the same setup choice on every subsequent sync of that profile.
+The ordinary setup prunes optional external packages from that profile.
+
+### Notebook and external code coverage
+
+Standard setup includes notebooks, research and developer tools. It covers
+ConvoKit, Faster-Whisper, SpeechBrain, sentence embeddings, DTW and Accelerate
+for Gemma's automatic device mapping. The external repositories are preserved
+as research snapshots. Their older requirements files contain conflicting
+pins, including pandas 1.4.2 and torch 2.0.0. Do not install those over a profile.
+
+For the external OpenAI client, OpenAI Whisper (distinct from Faster-Whisper)
+and the Coqui XTTS API, run the following with your chosen profile.
+
+```bash
+make setup-external PROFILE=kuma
+make check PROFILE=kuma ARGS="--external --require-cuda"
+```
+
+The optional extra uses `coqui-tts` for the upstream `TTS` namespace.
+Imports do not establish model or numerical equivalence with historical
+experiments. Whisper audio decoding may require the system `ffmpeg` executable.
+Datasets, model access, API credentials and pretrained weights are separate.
+See [data layout](data/README.md) and the individual notebooks. Saved notebook
+outputs may contain paths from other machines.
 
 ## Prepare MonoTED audio
+
+If you only need this CLI, use `make setup-minimal` followed by
+`.venvs/minimal/.venv/bin/prepare-monoted --help`. This separate minimal
+profile leaves the three full profiles alone. The Make example below uses
+a full profile. Pass `PROFILE=kuma` to use the CUDA environment.
 
 MonoTED is not included. Obtain it under its applicable access terms and place
 it in the layout described in [`data/README.md`](data/README.md). Then run a
@@ -41,56 +188,6 @@ contain absolute paths to those source files.
 The script uses Faster-Whisper timestamps as segment boundaries. ASR segment
 boundaries may not match human-defined utterances, and ASR errors can affect
 both segment text and timing.
-
-## CPU and GPU environments
-
-CPU is the default and is the most portable option:
-
-```bash
-make setup
-```
-
-For CUDA 12.1 PyTorch wheels:
-
-```bash
-make setup-gpu
-```
-
-The GPU setup selects the PyTorch CUDA 12.1 index. Faster-Whisper uses
-CTranslate2 separately; GPU transcription also requires a compatible CUDA and
-cuDNN runtime on the host. See the
-[Faster-Whisper GPU requirements](https://opennmt.net/CTranslate2/installation.html#gpu).
-Use CPU flags (`--device cpu --compute-type int8`) when those runtime libraries
-are unavailable.
-
-The `cpu` and `gpu` extras are alternatives; do not install both into the same
-environment.
-
-## Notebooks and development
-
-Start JupyterLab with the project dependencies:
-
-```bash
-make notebooks
-```
-
-Run tests and lint checks locally:
-
-```bash
-make test
-make lint
-```
-
-The notebooks are exploratory research records. Some require additional local
-datasets, pretrained models, or code under `external/`; see
-[`data/README.md`](data/README.md) and each notebook before running it. Notebook
-outputs are retained as research artifacts and may contain results or paths
-from the original author’s machine.
-
-The root `uv.lock` covers the maintained project and its CPU/GPU, notebook,
-and research extras. The separate code under `external/` has its own
-`requirements.txt`; the complete voice-anonymization and Fisher trial
-workflows may need those additional dependencies and licensed datasets.
 
 ## Repository map
 
