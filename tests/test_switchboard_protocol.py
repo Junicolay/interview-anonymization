@@ -115,3 +115,15 @@ def test_negative_sampling_keeps_orientation_and_rng():
     assert len(pairs) == 16
     assert pairs[pairs.primary].label.value_counts().to_dict() == {0: 1, 1: 1}
     pd.testing.assert_frame_equal(pairs, build_trials(episodes.iloc[::-1], callers, sex))
+
+
+def test_protocol_e_freeze_is_intact_and_no_test_split():
+    from src.privacy import protocol_e as e
+
+    datasets = e.verify()
+    assert set(datasets) == {"train", "development"}
+    trials, ep = datasets["development"]
+    assert len(trials) == 284
+    assert trials.label.value_counts().to_dict() == {1: 142, 0: 142}
+    assert trials.quartet.nunique() == 71
+    assert not set(datasets["train"][1].conversation) & set(ep.conversation)

@@ -1,0 +1,105 @@
+speaker,video_id,start,stop,topic,event
+Brewster Kahle,-7V2j2KHCmM,0,210,technology,Devcon money and digital contracts
+Brewster Kahle,7K9QE1vSHJU,0,429,technology,National Digital Forum 2014
+Peter Norvig,Nu_-OjQ5Hds,14,413,education,CSE distinguished lecture on online education
+Peter Norvig,U1dkmtRAe4U,0,97,education,ALT-C 2007 learning in an open world
+Janna Levin,8G_qMTxbVbk,0,258,science,Chasing gravitational waves 2016
+Janna Levin,weOSMng47lQ,9,220,science,IHES Gala 2021
+Svante Paabo,M7VdRKQuAa8,32,371,science,Archaic genomics 2014-03-27
+Svante Paabo,zL_d7b1bsUE,32,366,science,Genome exhibition 2014-03-25
+John Maeda,DaJc-E_TDyg,0,584,technology,Computational design and inclusion 2016
+John Maeda,d1KCcCxlc0k,0,450,technology,Design keynote 2019
+Joi Ito,8HQbQa3va6o,10,271,technology,Hewlett OER 2012
+Joi Ito,Bkd29EADdpw,0,251,technology,Digitally Open Qatar 2010
+Joi Ito,b5mN8BtSumk,0,159,technology,INK managing abundance 2011
+Atul Gawande,4kEsEYG9OUg,0,212,health,Being Mortal 2015
+Atul Gawande,PDykmDxDrrA,22,163,health,New America 2014
+Samantha Power,4BPmsAsU-pk,0,200,policy,State of the World 2019
+Samantha Power,FB7cWy4iycQ,4,85,policy,UVM 2014 commencement
+Paul Collier,IhwruXPIKPw,28,519,policy,Nobel Conference 2016
+Paul Collier,cnqwJATbfzo,38,564,policy,Bowman Lecture 2022
+Kiran Bedi,-G3x6YDlhok,0,188,policy,LESA 2013
+Kiran Bedi,8ZsKgAUBaAg,0,78,policy,India SWOT 2014
+Bruce Schneier,G0WRV7gosRA,2,337,technology,Information security in the public interest
+Bruce Schneier,8tDU0zcptCY,11,214,technology,Security and privacy keynote 2017
+James Randi,0jqP_1beVXQ,0,130,science,Caltech lecture on homeopathy
+James Randi,HP_JI-qJ1Uk,0,118,science,NASA lecture JREF DVD332
+Danny Dorling,Z0FZKyJXA9E,24,403,policy,Inequality and insecurity seminar
+Danny Dorling,pjBJcmadkbo,0,495,policy,Natural geographical experiments
+Kevin Kelly,g0u2cVaKVLo,0,182,technology,INK 2011 seventh kingdom
+Kevin Kelly,j0fkrJgmQxs,0,349,technology,LinuxCon North America 2013
+David Cameron,DOL3RXV4Pak,5,163,policy,Davos 2014
+David Cameron,pWVUjs1b0OY,0,186,policy,Speech 2012
+Parag Khanna,WyNZbODDJlg,0,184,policy,Connectography 2016
+Parag Khanna,s56S2YVHfFw,29,140,policy,World Affairs 2012
+Van Jones,PSENOmMCKYw,0,265,policy,SOCAP 2013
+Van Jones,r0Pa-ipwc1M,16,265,policy,SOCAP 2014
+Amory Lovins,Na3qhrMHWuY,12,262,technology,Integrative design 2020
+Amory Lovins,nO3d3W_2Hd0,0,85,technology,IIEA electricity summit 2015
+David Keith,Q76t47E1FUA,10,249,science,IIEA solar geoengineering 2019
+David Keith,7ojSDz_166E,1,227,science,Stanford Energy Seminar
+Linda Liukas,c_BFKZynT-Y,0,79,education,Rails Girls Singapore
+Linda Liukas,8tmOAx4MWuw,0,249,education,BathRuby 2015
+Ethan Zuckerman,KxxICgEa4Wg,100,724,technology,MIT plenary session 2015
+Ethan Zuckerman,SQsfi489lOg,2,157,technology,Experience and recreation 2011
+Adora Svitak,JaCnj3YkRD8,0,114,education,Svitak Vision Talk 2013
+Adora Svitak,T0UzODC4dsI,0,167,education,Parent trap 2012
+Adam Savage,gmhFJXXELhA,10,263,science,TAM London 2009
+Adam Savage,x3QS7vvOqwY,32,144,science,TAM 7 Las Vegas
+Beth Noveck,2Zp47FTw2Mc,21,252,policy,Open government 2010
+Beth Noveck,ioB32ACGS3M,0,242,policy,CeDEM 2013
+Dan Ariely,CT9j-hLgzFY,0,262,education,NCSSM 2013
+Dan Ariely,G2RKQkAoY3k,8,524,science,TAM 2013
+David Puttnam,4IwxIyt-xJg,38,388,education,All Aboard 2017
+David Puttnam,fZlpal4ekRc,0,139,education,IIEA 2013
+Elizabeth Loftus,F9tlRQagO9w,28,324,science,ANU memory lecture 2019
+Elizabeth Loftus,TyFyUXvvUeE,1,327,science,TAM 2014
+Garry Kasparov,2bz3GpMHMHg,0,128,policy,Nexus lecture 2015
+Garry Kasparov,fp7Pq7_tHsY,0,184,technology,DEF CON 25
+Grady Booch,Z9JNJzPpWOk,0,296,technology,Story of Computing 2020
+Grady Booch,xVLocDsC8h8,18,254,technology,OSCC 2013
+Jennifer Granholm,J38PRYgdFDE,10,130,policy,RIC 2022
+Jennifer Granholm,iEVj8OsmPz0,0,135,policy,Granholm Vision Talk 2013
+John Wilbanks,4MFCucnXVgs,53,324,technology,Open Education 2014
+John Wilbanks,DBY9FqOrM0M,6,401,technology,i2b2 tranSMART keynote
+Majora Carter,MLOYIUo5kaE,0,173,policy,Greening the Ghetto 2012
+Majora Carter,s9LId7FfYXI,30,289,policy,Community as Corporation 2020
+Mary Robinson,H_wBm8TnJok,0,158,policy,IIEA protecting the vulnerable 2011
+Mary Robinson,fTS-89M6xqg,0,118,policy,New Climate Economy launch 2015
+Paola Antonelli,GY4EXF32XcY,0,318,technology,MoMA opening address 2011
+Paola Antonelli,JQHOTvt0MKc,0,125,technology,Digital creativity Davos 2015
+Sean Carroll,X5Fel1VKEN8,5,329,science,TAM 2012
+Sean Carroll,T-a-QvqUVaA,0,951,science,Warsaw Spacetime colloquium 2021
+Christiana Figueres,0DLutkqouAo,71,183,policy,Forest Day 5
+Christiana Figueres,np6TzuJkAp8,0,89,policy,CBA8 closing ceremony
+Naomi Klein,2Fs5I6_wpmg,17,136,policy,Green New Deal 2019
+Naomi Klein,Jt9nOFTE4ZM,0,307,policy,Ottawa Peoples Social Forum 2014
+Rick Falkvinge,QBvMsyQbfg0,0,261,policy,IIEA copyright address
+Rick Falkvinge,_PWY3JMR34E,0,247,policy,Meaning Brighton 2013
+Rob Knight,3gqzCrch1zg,0,78,science,Microbiome presentation 2018
+Rob Knight,p6gjyIGt9Ic,0,191,science,Human Microbiome Science 2013
+Rob Knight,4nQExWhMv-g,0,380,science,i2b2 keynote
+Sylvia Earle,4MdqFTle9LM,0,212,science,Blue Economy 2012
+Sylvia Earle,LhYikpVh4I8,0,161,science,One Young World 2023
+James Stavridis,zzKXyIGjY6w,20,628,policy,Turner lecture 2019
+James Stavridis,kOOd2gL5OJ8,0,484,policy,21st century security 2014
+Jonathan Zittrain,fsBoNLREogI,0,151,technology,Why the Internet matters
+Jonathan Zittrain,wyoXWBGV-XU,13,162,technology,Textbooks and casebooks
+Yochai Benkler,sCk97LyrqYQ,3,153,technology,Networked public sphere
+Yochai Benkler,ZUN44U_oTUA,4,470,technology,Degrees of Freedom 2018
+Saul Griffith,1ewEaTlGz4s,0,606,technology,Energy project 2018
+Saul Griffith,IcJaja74lFU,52,290,technology,Combined Naval Address 2021
+Eric Liu,4y3itn3IR0g,0,77,policy,CitizenUCon 2016
+Eric Liu,7Ghv3UkAYF4,0,118,policy,Reckoning and Repair
+Hans Rosling,6qAKMTDZbBQ,3,623,education,ALT-C fact-based world view
+Hans Rosling,6VU3nO9CXEo,0,588,education,UNICEF statistics presentation
+Anne Marie Slaughter,HlnZHW0kr98,19,158,policy,Global hotspots 2016
+Anne Marie Slaughter,7AY19TBqw7Q,1,196,policy,New balancing act 2015
+Jill Tarter,pEa1ka-bBd8,18,290,science,Astronomical Society evening 2021
+Jill Tarter,W1iPjcw3WYE,0,178,science,Blue Marble Space 2020
+Rob Hopkins,8xypq-zocsA,10,531,policy,Green Lecture transition
+Rob Hopkins,P2T-GpaHV9A,11,405,policy,Catalunya Europa 2019
+Matt Ridley,OuCAsUBL0wI,0,265,science,Emergent order lecture 2012
+Matt Ridley,8BYtFvZm7hE,0,471,policy,Free Market Institute 2016
+George Monbiot,ZHw8yiHD4Iw,4,478,policy,Sustainable Earth Institute 2016
+George Monbiot,IbBLaXdnqMw,71,603,policy,De Balie 2018

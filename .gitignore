@@ -280,3 +280,4 @@ data/switchboard/
 
 # Isolated uv profiles (shared SCITAS checkout)
 /.venvs/
+notebooks/mlflow.db

@@ -1,0 +1,40 @@
+{
+  "rows": 846,
+  "filename_slug_resolved": 844,
+  "filename_slug_unresolved": 2,
+  "row_name_file_mismatches": 293,
+  "unresolved_row_mismatches": 2,
+  "mismatch_row_1based_first": 427,
+  "mismatch_row_1based_last": 721,
+  "mismatch_block_rows": 295,
+  "examples": [
+    {
+      "source_row_1based": 463,
+      "metadata_name": "Larry Smith",
+      "file_id": "LarryLessig_2014",
+      "speaker_from_filename_slug": "Larry Lessig",
+      "mapping_status": "exact normalized filename-to-roster match; content-level verification required"
+    },
+    {
+      "source_row_1based": 542,
+      "metadata_name": "Mick Cornett",
+      "file_id": "MichelleObama_2009P",
+      "speaker_from_filename_slug": "Michelle Obama",
+      "mapping_status": "exact normalized filename-to-roster match; content-level verification required"
+    },
+    {
+      "source_row_1based": 561,
+      "metadata_name": "Nadia Lopez",
+      "file_id": "MurrayGellMannLANGUAGE_2007",
+      "speaker_from_filename_slug": "",
+      "mapping_status": "unresolved filename slug; no roster identity match"
+    },
+    {
+      "source_row_1based": 666,
+      "metadata_name": "Robert Swan",
+      "file_id": "RobertPalmer_PanamaPapers_2016V",
+      "speaker_from_filename_slug": "",
+      "mapping_status": "unresolved filename slug; no roster identity match"
+    }
+  ]
+}

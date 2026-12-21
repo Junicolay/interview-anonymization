@@ -1,0 +1,60 @@
+{
+  "code_sha256": "a6a44741680f464e80c8be93d8b7335b10debf45c124def434bf8c0d36b74579",
+  "decision": {
+    "attacks": "unchanged 17b SLUAR and StyleDistance. 17c primary absolute differences plus products with train-only fitting per scale on E train.",
+    "bootstrap": "5000 speaker resamples, seed 42, same draws across scales and attackers. Whole E quartet weight = product of counts of its two speakers. Conditional on fitted models. D uses one count per distinct speaker per trial.",
+    "budgets": [
+      "75",
+      "full"
+    ],
+    "identity": "At the same qualifying long budget, true assignment must beat swapped assignment by summed score in more than half of quartets, ties half. Require one-sided Bonferroni bootstrap lower bound (alpha .05/6) above .5 and EER 95% upper bound below .50.",
+    "length_control": "Report EER and assignment wins for negative absolute relative word and act gaps (closer lengths predict identity). No model selection.",
+    "primary": "EER (same nearest ROC crossing as D), lower is better",
+    "threshold": "EER strictly below .45 at 75 or full, plus trend and identity for the same attacker. Otherwise NO-GO.",
+    "trend": "OLS slope on ordered scale index 0..5 negative with 95% bootstrap upper bound below zero and at least 3 of 5 adjacent EER decreases"
+  },
+  "design": "Two speakers x two topics, four calls, all four cross-topic edges once. No repeated trials.",
+  "files": {
+    "coverage.csv": "8a5095e99631e97e8e7286f327101204d7bf28999bb73d5c4ba1bd474d452289",
+    "excluded.csv": "481e48b7cb2a62d5a8657440a0fe09da120d04ee3f6fabe35260fa662fd6ad3a",
+    "inventory.csv": "325687135532ae4c58dce1990683f6d1711c3f48da7d4fb8f067c52806aaaa47",
+    "lengths.csv": "8b2bb0f445a2d96c11162f32a4246bfb5dfd3926c917d09bedf94ea5c72e615c",
+    "trials.csv": "800d50e381037f6ab09409561860e364d1806fc205ab8cc75197a93566e6e5c0"
+  },
+  "length": {
+    "cdf_tolerance": 0.05,
+    "cutoffs": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "full_max_ratio": 3,
+    "gap": "abs(x-y)/(x+y), normalized words and actual dialogue acts",
+    "mean_gap_tolerance": 0.01
+  },
+  "numpy": "2.0.2",
+  "optimization": "Maximize unique speakers then unique episodes then quartets using exact binary MILP. First certified optimum with sorted candidates.",
+  "pandas": "2.3.3",
+  "parent_config_sha256": "01b12b0c11e62c9a2d4355803f7085cab4bb68cd705a345fb88c17371f444e3d",
+  "protocol": "E",
+  "scales": [
+    5,
+    15,
+    25,
+    45,
+    75,
+    "full"
+  ],
+  "scipy": "1.17.1",
+  "splits": [
+    "train",
+    "development"
+  ],
+  "utc": "2026-12-21T12:14:07.107024+00:00"
+}

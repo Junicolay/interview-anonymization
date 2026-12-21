@@ -1,0 +1,19 @@
+{
+  "sha256": "bb7442b6a416e4c7c34ba87f9d3c00dd757eb3d3cc2eb0e94711d6e35f3aa0e8",
+  "review_sha256": "5c4c13324fdfcd50033fd66c9d24bad6a37e74995515c9140ab30230caacec5c",
+  "split": "development",
+  "speakers": 52,
+  "recordings": 104,
+  "trials": 104,
+  "scales": [
+    5,
+    15,
+    25,
+    45,
+    75,
+    "full"
+  ],
+  "bootstrap_draws": 5000,
+  "seed": 42,
+  "run": "20261221T185557Z"
+}
