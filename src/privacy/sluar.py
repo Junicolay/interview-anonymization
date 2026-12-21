@@ -159,7 +159,7 @@ def load_sluar_model(
     )
     config_path = checkpoint_dir / "config.json"
     weights_path = Path(weights_file) if weights_file else checkpoint_dir / "model.safetensors"
-    if weights_file and hashlib.sha256(weights_path.read_bytes()).hexdigest() != (
+    if weights_path.is_file() and hashlib.sha256(weights_path.read_bytes()).hexdigest() != (
         "f812d1234aa617658e02fd172f1d8b249e9dbceeffb232248f3af0356c296206"
     ):
         raise ValueError("Unexpected SLUAR weights digest")

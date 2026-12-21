@@ -227,3 +227,69 @@ def test_reuse_before_attention_across_prefixes_and_runs(tmp_path):
     np.testing.assert_array_equal(warm[episode], vectors[episode])
     embed(replace(bundle, revision="new"), prefixes, tmp_path, 3)
     assert calls == [2, 1, 3]
+
+
+def test_cache_rejects_valid_vector_from_another_text(tmp_path):
+    import sqlite3
+    from contextlib import closing
+
+    from src.privacy.sluar_prefixes import embed
+
+    bundle = make_bundle()
+    prefixes = {1: ("1", "2")}
+    embed(bundle, prefixes, tmp_path)
+    with closing(sqlite3.connect(next(tmp_path.glob("*.sqlite")))) as db, db:
+        db.execute("UPDATE vectors SET data=(SELECT data FROM vectors LIMIT 1)")
+    with pytest.raises(ValueError, match="checksum"):
+        embed(bundle, prefixes, tmp_path)
+
+
+def test_read_only_cache_verification(tmp_path):
+    from src.privacy.sluar_prefixes import embed
+
+    bundle = make_bundle()
+    prefixes = {1: ("1", "2")}
+    original, _ = embed(bundle, prefixes, tmp_path)
+    path = next(tmp_path.glob("*.sqlite"))
+    before = path.read_bytes()
+    warm, stats = embed(bundle, prefixes, tmp_path, read_only=True)
+    np.testing.assert_array_equal(original[prefixes[1]], warm[prefixes[1]])
+    assert stats["computed_utterances"] == 0
+    with pytest.raises(ValueError, match="Incomplete"):
+        embed(bundle, {2: ("3",)}, tmp_path, read_only=True)
+    assert path.read_bytes() == before
+
+
+def test_hub_snapshot_rejects_incorrect_weights(tmp_path, monkeypatch):
+    import huggingface_hub
+    from src.privacy.sluar import load_sluar_model
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", lambda **kwargs: str(tmp_path))
+    (tmp_path / "config.json").write_text("{}")
+    (tmp_path / "model.safetensors").write_bytes(b"wrong checkpoint")
+    with pytest.raises(ValueError, match="weights digest"):
+        load_sluar_model(device="cpu", local_files_only=True)
+
+
+def test_dynamic_padding_matches_fixed_with_separate_cache(tmp_path):
+    from dataclasses import replace
+    from src.privacy.sluar_prefixes import embed
+
+    class DynamicTokenizer(TinyTokenizer):
+        padding_side = "right"
+
+        def __call__(self, texts, **kwargs):
+            assert kwargs["padding"] is True
+            kwargs.update(max_length=max(len(t.split()) for t in texts), padding="max_length")
+            return super().__call__(texts, **kwargs)
+
+    bundle = make_bundle()
+    prefixes = {1: ("1", "2 3", "1")}
+    fixed, _ = embed(bundle, prefixes, tmp_path)
+    dynamic = replace(bundle, tokenizer=DynamicTokenizer())
+    actual, stats = embed(dynamic, prefixes, tmp_path, dynamic_padding=True)
+    assert stats["computed_utterances"] == 2
+    np.testing.assert_allclose(actual[prefixes[1]], fixed[prefixes[1]], atol=1e-6)
+    dynamic.tokenizer.padding_side = "left"
+    with pytest.raises(ValueError, match="right padding"):
+        embed(dynamic, prefixes, tmp_path, dynamic_padding=True)

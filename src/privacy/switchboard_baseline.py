@@ -24,18 +24,30 @@ FROZEN = {
 }
 
 
-def verify(root):
+# The earlier Mac export differs only in packages.convokit (3.0.1 vs 5.0.0).
+# Verify the complete original file, then require the exact pinned JED manifest.
+A_CONVOKIT_3 = "13c65d18071d458c1804170e7114b075f9793b0d5b38349b968f18ac4f03b8ed"
+
+
+def verify(root, protocol=None):
     """Pin configs independently of the CSV digests they contain."""
     hashes = {}
-    for name, (folder, digest) in FROZEN.items():
+    for name in FROZEN if protocol is None else (protocol,):
+        folder, digest = FROZEN[name]
         directory = root / folder
         config = directory / "config.json"
-        if hashlib.sha256(config.read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Unexpected config for {name}")
-        meta = json.loads(config.read_text())
+        raw = config.read_bytes()
+        actual = hashlib.sha256(raw).hexdigest()
+        if actual != digest:
+            if name != "A" or actual != A_CONVOKIT_3:
+                raise ValueError(f"Unexpected config for {name}")
+            canonical = raw.replace(b'"convokit": "3.0.1"', b'"convokit": "5.0.0"')
+            if hashlib.sha256(canonical).hexdigest() != digest:
+                raise ValueError("Unexpected config for A")
+        meta = json.loads(raw)
         if tuple(meta["scales"]) != SCALES:
             raise ValueError("Scale mismatch")
-        hashes[name] = {"config.json": digest, **meta["manifest_sha256"]}
+        hashes[name] = {"config.json": actual, **meta["manifest_sha256"]}
         for file, expected in meta["manifest_sha256"].items():
             with (directory / file).open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != expected:

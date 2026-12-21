@@ -70,3 +70,68 @@ def test_short_prefix_scores_and_resume(tmp_path, monkeypatch):
     assert len(scores) == 12 and scores.words_a.eq(3).all() and scores.utterances_b.eq(1).all()
     assert scores.cosine.tolist() == [1.0, 0.0] * 6
     assert metrics.eer.eq(0).all() and metrics.roc_auc.eq(1).all()
+
+
+def test_topic_controls_exclude_both_calls_and_keep_orientation():
+    import pandas as pd
+    from scripts.diagnose_switchboard_sluar import matched_controls, audit_scores
+
+    # a and b share identity. c and d match topic. e and f are call partners.
+    episodes = pd.DataFrame(
+        dict(
+            episode=list("abcdef"),
+            speaker=[1, 1, 2, 3, 4, 5],
+            topic=list("xyxyxy"),
+            conversation=[1, 2, 3, 4, 1, 2],
+        )
+    ).set_index("episode", drop=False)
+    prefixes = {(key, 5): (key,) for key in episodes.episode}
+    vectors = {
+        (key,): np.array(v, dtype=np.float32)
+        for key, v in zip("abcdef", [[1, 0], [0, 1], [1, 0], [0, 1], [-1, 0], [0, -1]], strict=True)
+    }
+    assert matched_controls(episodes, prefixes, vectors, 5) == dict(
+        directed_pairs=2, speaker_lift=0, topic_lift=1
+    )
+    trials = pd.DataFrame(
+        dict(trial_id=[1, 2], episode_a=["a", "a"], episode_b=["b", "c"], label=[1, 0])
+    )
+    scores, metrics = baseline.score(trials, [5], prefixes, vectors)
+    assert metrics.roc_auc.item() == 0
+    audit_scores(trials, episodes, prefixes, vectors, scores)
+    with pytest.raises(AssertionError):
+        audit_scores(trials, episodes, prefixes, vectors, scores.assign(cosine=1 - scores.cosine))
+    with pytest.raises(ValueError, match="speaker"):
+        audit_scores(trials.assign(label=1 - trials.label), episodes, prefixes, vectors, scores)
+
+
+def test_verify_selected_a_accepts_only_pinned_exports(tmp_path, monkeypatch):
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
+
+    csv = tmp_path / "trials.csv"
+    csv.write_bytes(b"frozen")
+    config = tmp_path / "config.json"
+
+    def export(version):
+        return json.dumps(
+            dict(
+                packages={"convokit": version},
+                scales=baseline.SCALES,
+                manifest_sha256={csv.name: digest(csv.read_bytes())},
+            )
+        ).encode()
+
+    mac, jed = export("3.0.1"), export("5.0.0")
+    monkeypatch.setattr(baseline, "A_CONVOKIT_3", digest(mac))
+    monkeypatch.setattr(baseline, "FROZEN", {"A": (".", digest(jed)), "D": ("missing", "")})
+    for data in (mac, jed):
+        config.write_bytes(data)
+        assert baseline.verify(tmp_path, "A")["A"]["config.json"] == digest(data)
+    config.write_bytes(export("4.0.0"))
+    with pytest.raises(ValueError, match="Unexpected config"):
+        baseline.verify(tmp_path, "A")
+    config.write_bytes(mac)
+    csv.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Checksum"):
+        baseline.verify(tmp_path, "A")
